@@ -218,6 +218,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
+
+  updateAnnouncement: (payload) =>
+    request('/announcements.php?action=update', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
   
   deleteAnnouncement: (id) =>
     request('/announcements.php?action=delete', {
