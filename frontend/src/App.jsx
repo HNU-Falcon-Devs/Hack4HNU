@@ -132,6 +132,10 @@ export default function App() {
           <LeaderboardPage currentUser={user} />
         )}
 
+        {!isAdmin && activeTab === 'announcements' && (
+          <AnnouncementsPage user={user} isAdmin={false} />
+        )}
+
         {!isAdmin && activeTab === 'profile' && (
           <ProfilePage user={user} />
         )}
@@ -141,7 +145,7 @@ export default function App() {
         )}
 
         {/* Fallback for participants */}
-        {!isAdmin && !['challenges', 'team', 'profile', 'settings'].includes(activeTab) && (
+        {!isAdmin && !['challenges', 'team', 'announcements', 'profile', 'settings'].includes(activeTab) && (
           <ChallengeExplorer user={user} isAdmin={false} />
         )}
 

@@ -10,7 +10,7 @@ function loadTimerState() {
     const raw = localStorage.getItem(TIMER_KEY);
     if (raw) return JSON.parse(raw);
   } catch { }
-  return { running: false, remainingMs: 7 * 3600 * 1000, startedAt: null, totalMs: 7 * 3600 * 1000 };
+  return { running: false, remainingMs: 7 * 3600 * 1000, startedAt: null, totalMs: 7 * 3600 * 1000, showTimer: false };
 }
 
 function saveTimerState(state) {
@@ -168,9 +168,14 @@ export default function AdminDashboard() {
   };
 
   const handleReset = () => {
-    const next = { running: false, remainingMs: timerState.totalMs, startedAt: null, totalMs: timerState.totalMs };
+    const next = { running: false, remainingMs: timerState.totalMs, startedAt: null, totalMs: timerState.totalMs, showTimer: !!timerState.showTimer };
     broadcastTimer(next);
     setDisplayMs(timerState.totalMs);
+  };
+
+  const handleToggleShowTimer = () => {
+    const next = { ...timerState, showTimer: !timerState.showTimer };
+    broadcastTimer(next);
   };
 
   const handleAddTime = (ms) => {
@@ -281,6 +286,16 @@ export default function AdminDashboard() {
                 className="flex items-center space-x-2 px-4 py-2.5 bg-[#151b24] hover:bg-[#2a3446] border border-[#344054] text-slate-200 rounded-xl text-sm font-bold transition-colors"
               >
                 <span>Edit Time</span>
+              </button>
+              <button
+                onClick={handleToggleShowTimer}
+                className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-colors border ${
+                  timerState.showTimer
+                    ? 'bg-emerald-950/60 hover:bg-emerald-900/70 border-[#10b981]/60 text-[#10b981]'
+                    : 'bg-[#151b24] hover:bg-[#2a3446] border-[#344054] text-[#eab308]'
+                }`}
+              >
+                <span>{timerState.showTimer ? 'Hide Timer' : 'Show Timer'}</span>
               </button>
             </div>
 

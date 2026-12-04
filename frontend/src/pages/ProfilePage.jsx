@@ -1,27 +1,31 @@
 import React, { useEffect, useState } from 'react';
+import {
+  ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, Legend, CartesianGrid
+} from 'recharts';
 import { api } from '../services/api';
 import TeamAnalyticsCharts from '../components/TeamAnalyticsCharts';
 
+function formatChartTime(ts) {
+  if (!ts) return '00:00';
+  const d = new Date(String(ts).replace(' ', 'T'));
+  if (!isNaN(d.getTime())) {
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+  const m = String(ts).match(/(\d{2}:\d{2})/);
+  return m ? m[1] : String(ts);
+}
+
 export default function ProfilePage({ user }) {
   const [data, setData] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [showSolvesModal, setShowSolvesModal] = useState(false);
 
   useEffect(() => {
     loadProfileData();
   }, []);
 
   const loadProfileData = async () => {
-    setLoading(true);
-    const [lbRes, histRes] = await Promise.all([
-      api.getLeaderboard(),
-      api.getSubmissionHistory()
-    ]);
-    if (lbRes) setData(lbRes);
-    if (histRes?.status === 'success' && Array.isArray(histRes.submissions)) {
-      setHistory(histRes.submissions);
-    }
-    setLoading(false);
+    const res = await api.getLeaderboard();
+    if (res) setData(res);
   };
 
   const team = data?.team;
@@ -31,150 +35,198 @@ export default function ProfilePage({ user }) {
     points: 0,
     solves: 0
   };
-  const solvedChallenges = team?.solved_challenges || [];
-  const mySolves = solvedChallenges.filter(ch => ch.solved_by === user?.username);
-  const categoryStats = data?.category_stats || [];
 
-  const totalChallengesCount = categoryStats.reduce((sum, c) => sum + (c.total || 0), 0);
-  const totalTeamSolved = team?.challenges_solved ?? solvedChallenges.length;
-  const solvePercentage = totalChallengesCount > 0 ? Math.round((totalTeamSolved / totalChallengesCount) * 100) : 0;
+  // Strictly only this participant's solves
+  const mySolves = (team?.solved_challenges || []).filter(ch => ch.solved_by === user?.username);
+  const myPoints = myMember.points ?? mySolves.reduce((sum, ch) => sum + Number(ch.points || 0), 0);
+  const mySolvedCount = myMember.solves ?? mySolves.length;
+
+  // Chronological score progression strictly for this participant
+  const chronoSolves = [...mySolves].sort((a, b) => {
+    const ta = new Date(String(a.solved_at || '').replace(' ', 'T')).getTime() || 0;
+    const tb = new Date(String(b.solved_at || '').replace(' ', 'T')).getTime() || 0;
+    return ta - tb;
+  });
+
+  const playerKey = user?.username || 'You';
+  let runningScore = 0;
+  const chartSeries = [];
+  if (chronoSolves.length > 0) {
+    chartSeries.push({ time: 'Start', [playerKey]: 0 });
+    chronoSolves.forEach((sc) => {
+      runningScore += Number(sc.points || 0);
+      chartSeries.push({
+        time: formatChartTime(sc.solved_at),
+        [playerKey]: runningScore
+      });
+    });
+  } else {
+    chartSeries.push({ time: 'Start', [playerKey]: 0 });
+    chartSeries.push({ time: 'Now', [playerKey]: 0 });
+  }
 
   return (
     <div className="space-y-6">
-      {/* CTFd-style Profile Header */}
-      <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pt-1">
-          <div className="space-y-1.5">
-            <div className="flex items-center space-x-2">
-              <span className="text-[11px] font-mono uppercase tracking-widest text-[#10b981] font-bold">
-                Participant Profile
-              </span>
-              {user?.team_name && (
-                <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-[#151b24] border border-[#344054] text-[#eab308] font-bold">
-                  {user.team_name}
-                </span>
-              )}
-            </div>
-            <h1 className="text-3xl font-black text-slate-100 tracking-tight font-mono">
-              {user?.username}
-            </h1>
-            <p className="text-xs text-slate-400 font-mono">
-              Solve statistics, category progress, and flag submission record
-            </p>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 sm:gap-4 shrink-0">
-            <div className="bg-[#151b24] border border-[#344054] rounded-xl px-4 py-3 text-center">
-              <div className="text-[10px] font-mono uppercase text-slate-400">Your Points</div>
-              <div className="text-xl sm:text-2xl font-black font-mono text-[#eab308] mt-0.5">
-                {myMember.points ?? 0}
-              </div>
-            </div>
-            <div className="bg-[#151b24] border border-[#344054] rounded-xl px-4 py-3 text-center">
-              <div className="text-[10px] font-mono uppercase text-slate-400">Your Solves</div>
-              <div className="text-xl sm:text-2xl font-black font-mono text-[#10b981] mt-0.5">
-                {myMember.solves ?? mySolves.length}
-              </div>
-            </div>
-            <div className="bg-[#151b24] border border-[#344054] rounded-xl px-4 py-3 text-center">
-              <div className="text-[10px] font-mono uppercase text-slate-400">Team Progress</div>
-              <div className="text-xl sm:text-2xl font-black font-mono text-slate-100 mt-0.5">
-                {solvePercentage}%
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* Big Participant Name at the very top (matching Team page UI) */}
+      <div className="text-center pt-2 pb-1">
+        <h1 className="text-3xl sm:text-5xl font-black text-slate-100 tracking-tight">
+          {user?.username}
+        </h1>
+        <p className="text-xs font-mono text-slate-400 mt-1.5">
+          {myPoints} PTS &bull; {mySolvedCount} Solved
+          {user?.team_name ? ` • ${user.team_name}` : ''}
+        </p>
       </div>
 
-      {/* Solve Accuracy & Submission Timeline Charts */}
-      <TeamAnalyticsCharts charts={data?.charts} />
-
-      {/* Personal Solved Challenges Table */}
-      <div className="bg-[#222a38] border border-[#344054] rounded-2xl overflow-hidden shadow-sm">
-        <div className="px-6 py-4 bg-[#1c2330] border-b border-[#344054] flex items-center justify-between">
-          <h3 className="text-xs font-bold font-mono uppercase tracking-wider text-slate-100">
-            Solved Challenges ({mySolves.length} by you • {solvedChallenges.length} by team)
-          </h3>
+      {/* CTFd-style Score Progression Graph & Player / Score Table */}
+      <div className="bg-[#222a38]/80 backdrop-blur-md border border-[#344054] rounded-2xl p-6 shadow-sm space-y-6">
+        <div className="text-center">
+          <h2 className="text-sm font-mono font-bold text-slate-200 tracking-wide">
+            Personal Solve Progression
+          </h2>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-[#151b24] text-slate-400 border-b border-[#344054] uppercase tracking-wider text-[11px]">
+
+        <div className="h-72 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={chartSeries} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
+              <CartesianGrid stroke="#344054" strokeDasharray="3 3" vertical={false} opacity={0.45} />
+              <XAxis
+                dataKey="time"
+                stroke="#94a3b8"
+                fontSize={11}
+                fontFamily="monospace"
+                tickLine={false}
+              />
+              <YAxis
+                stroke="#94a3b8"
+                fontSize={11}
+                fontFamily="monospace"
+                tickLine={false}
+                allowDecimals={false}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#151b24',
+                  borderColor: '#344054',
+                  borderRadius: '0.75rem',
+                  color: '#f1f5f9',
+                  fontFamily: 'monospace',
+                  fontSize: '12px'
+                }}
+              />
+              <Legend
+                verticalAlign="bottom"
+                height={32}
+                iconType="circle"
+                wrapperStyle={{ fontSize: '12px', fontFamily: 'monospace', color: '#cbd5e1' }}
+              />
+              <Line
+                type="monotone"
+                dataKey={playerKey}
+                name={playerKey}
+                stroke="#10b981"
+                strokeWidth={2.5}
+                dot={{ r: 3.5, strokeWidth: 1.5 }}
+                activeDot={{ r: 5 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Single-Participant Players & Score Table (Click player to view their solves) */}
+        <div className="overflow-x-auto border border-[#344054] rounded-xl">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-[#151b24] text-slate-300 border-b border-[#344054] font-mono text-xs uppercase tracking-wider">
               <tr>
-                <th className="px-6 py-3.5">Challenge</th>
-                <th className="px-6 py-3.5">Category</th>
-                <th className="px-6 py-3.5">Points</th>
-                <th className="px-6 py-3.5">Solved By</th>
-                <th className="px-6 py-3.5">Timestamp</th>
+                <th className="px-6 py-3.5">Players</th>
+                <th className="px-6 py-3.5 text-right">Score</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#344054]/60">
-              {solvedChallenges.length === 0 ? (
-                <tr>
-                  <td colSpan="5" className="px-6 py-10 text-center text-slate-400">
-                    No challenges solved yet. Go to Challenges to start solving!
-                  </td>
-                </tr>
-              ) : (
-                solvedChallenges.map((ch, idx) => (
-                  <tr key={idx} className="hover:bg-[#293244]/50 transition-colors">
-                    <td className="px-6 py-3.5 font-bold text-slate-100 font-sans text-sm">{ch.title}</td>
-                    <td className="px-6 py-3.5">
-                      <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#151b24] border border-[#344054] text-slate-300 font-bold uppercase">
-                        {ch.category}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3.5 font-bold text-[#eab308]">+{ch.points} PTS</td>
-                    <td className="px-6 py-3.5">
-                      <span className={ch.solved_by === user?.username ? 'text-[#10b981] font-bold' : 'text-slate-300'}>
-                        {ch.solved_by} {ch.solved_by === user?.username ? '(You)' : ''}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3.5 text-slate-400 text-[11px]">{ch.solved_at}</td>
-                  </tr>
-                ))
-              )}
+              <tr className="bg-[#1c2330]/50 hover:bg-[#293244]/70 transition-colors">
+                <td className="px-6 py-3.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowSolvesModal(true)}
+                    className="inline-flex items-center space-x-2 text-left group"
+                  >
+                    <span className="font-semibold text-[#10b981] group-hover:text-[#eab308] group-hover:underline transition-colors">
+                      {user?.username}
+                    </span>
+                    <span className="text-[10px] font-mono font-bold bg-[#006633] text-white px-2 py-0.5 rounded-full">
+                      YOU
+                    </span>
+                  </button>
+                </td>
+                <td className="px-6 py-3.5 text-right font-mono font-bold text-slate-100">
+                  {myPoints}
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Personal Flag Attempt History (when available from DB) */}
-      {history.length > 0 && (
-        <div className="bg-[#222a38] border border-[#344054] rounded-2xl overflow-hidden shadow-sm">
-          <div className="px-6 py-4 bg-[#1c2330] border-b border-[#344054]">
-            <h3 className="text-xs font-bold font-mono uppercase tracking-wider text-slate-100">
-              Your Recent Submissions ({history.length})
-            </h3>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-[#151b24] text-slate-400 border-b border-[#344054] uppercase text-[11px]">
-                <tr>
-                  <th className="px-6 py-3">Challenge</th>
-                  <th className="px-6 py-3">Category</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Time</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#344054]/60">
-                {history.slice(0, 15).map((sub) => (
-                  <tr key={sub.id} className="hover:bg-[#293244]/50">
-                    <td className="px-6 py-3 text-slate-100 font-semibold">{sub.challenge_title}</td>
-                    <td className="px-6 py-3 text-slate-400">{sub.category}</td>
-                    <td className="px-6 py-3">
-                      <span className={sub.is_correct ? 'text-[#10b981] font-bold' : 'text-rose-400 font-bold'}>
-                        {sub.is_correct ? `CORRECT (+${sub.points_awarded})` : 'INCORRECT'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3 text-slate-400 text-[11px]">{sub.submitted_at}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {/* Personal Analytics: Flag Accuracy & Submission Volume Timeline */}
+      <TeamAnalyticsCharts charts={data?.personal_charts || data?.charts} />
+
+      {/* Personal Solves Modal (when clicking player name) */}
+      {showSolvesModal && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#1c2330] border-b border-[#344054]">
+              <div>
+                <h3 className="text-base font-bold text-slate-100 font-mono">
+                  {user?.username} (You)
+                </h3>
+                <p className="text-xs font-mono text-slate-400 mt-0.5">
+                  {mySolves.length} Solved &bull; {myPoints} PTS
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSolvesModal(false)}
+                className="text-slate-400 hover:text-slate-100 p-1 rounded-lg hover:bg-[#2a3446] transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-6 max-h-[65vh] overflow-y-auto">
+              {mySolves.length === 0 ? (
+                <p className="text-center py-8 text-xs font-mono text-slate-400">
+                  You haven&apos;t solved any challenges yet.
+                </p>
+              ) : (
+                <div className="overflow-x-auto border border-[#344054] rounded-xl">
+                  <table className="w-full text-left text-xs font-mono">
+                    <thead className="bg-[#151b24] text-slate-400 border-b border-[#344054] uppercase text-[11px]">
+                      <tr>
+                        <th className="px-4 py-3">Challenge</th>
+                        <th className="px-4 py-3">Category</th>
+                        <th className="px-4 py-3">Points</th>
+                        <th className="px-4 py-3">Solved At</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#344054]/60">
+                      {mySolves.map((ch, idx) => (
+                        <tr key={idx} className="hover:bg-[#293244]/50">
+                          <td className="px-4 py-3 font-sans font-bold text-slate-100 text-sm">{ch.title}</td>
+                          <td className="px-4 py-3 text-slate-300">{ch.category}</td>
+                          <td className="px-4 py-3 font-bold text-[#eab308]">+{ch.points}</td>
+                          <td className="px-4 py-3 text-slate-400 text-[11px]">{ch.solved_at}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
+
     </div>
   );
 }

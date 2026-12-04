@@ -7,7 +7,8 @@ const DEFAULT_STATE = {
   running: false,
   remainingMs: 7 * 3600 * 1000,
   startedAt: null,
-  totalMs: 7 * 3600 * 1000
+  totalMs: 7 * 3600 * 1000,
+  showTimer: false
 };
 
 function getLocalTimerState() {
@@ -48,7 +49,8 @@ function computeMetrics(timerState, serverOffset = 0) {
     minutes,
     seconds,
     isExpired: totalSec <= 0,
-    isRunning: !!timerState.running && totalSec > 0
+    isRunning: !!timerState.running && totalSec > 0,
+    showTimer: !!timerState.showTimer
   };
 }
 

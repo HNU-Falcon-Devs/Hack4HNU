@@ -18,7 +18,8 @@ $defaultTimer = [
     'running' => false,
     'remainingMs' => 7 * 3600 * 1000,
     'startedAt' => null,
-    'totalMs' => 7 * 3600 * 1000
+    'totalMs' => 7 * 3600 * 1000,
+    'showTimer' => false
 ];
 
 $storageFile = __DIR__ . '/../../storage/timer_state.json';
@@ -85,12 +86,14 @@ if ($action === 'update') {
     $remainingMs = isset($input['remainingMs']) ? (int)$input['remainingMs'] : $current['remainingMs'];
     $totalMs = isset($input['totalMs']) ? (int)$input['totalMs'] : $current['totalMs'];
     $startedAt = isset($input['startedAt']) ? ($input['startedAt'] ? (int)$input['startedAt'] : null) : $current['startedAt'];
+    $showTimer = isset($input['showTimer']) ? (bool)$input['showTimer'] : ($current['showTimer'] ?? false);
 
     $next = [
         'running' => $running,
         'remainingMs' => max(0, $remainingMs),
         'startedAt' => $running ? ($startedAt ?: (int)(microtime(true) * 1000)) : null,
-        'totalMs' => max(1000, $totalMs)
+        'totalMs' => max(1000, $totalMs),
+        'showTimer' => $showTimer
     ];
 
     saveStoredTimer($pdo, $next, $storageFile);

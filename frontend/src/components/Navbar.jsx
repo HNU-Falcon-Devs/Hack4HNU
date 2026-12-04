@@ -1,20 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import { useCompetitionTimer } from '../hooks/useCompetitionTimer';
 
 export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConnected }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
   const isAdmin = user?.role === 'admin';
+  const { formatted: timerFormatted, showTimer } = useCompetitionTimer(25200);
 
   const teamDisplay = user?.team_name || (isAdmin ? 'Administrator' : 'Team Alpha');
 
-  // Check unread announcements periodically (admin view)
+  // Check unread announcements periodically
   useEffect(() => {
-    if (!isAdmin) return;
     checkUnread();
     const interval = setInterval(checkUnread, 8000);
     return () => clearInterval(interval);
-  }, [activeTab, isAdmin]);
+  }, [activeTab]);
 
   const checkUnread = async () => {
     try {
@@ -49,7 +50,7 @@ export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConn
       }`}
     >
       <span>{label}</span>
-      {isAdmin && tab === 'announcements' && unreadAnnouncements > 0 && (
+      {tab === 'announcements' && unreadAnnouncements > 0 && (
         <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#006633] text-white">
           {unreadAnnouncements > 9 ? '9+' : unreadAnnouncements}
         </span>
@@ -57,10 +58,11 @@ export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConn
     </button>
   );
 
-  // CTFd-style participant navigation: ONLY Challenges, Team, Profile, Settings
+  // CTFd-style participant navigation: Challenges, Team, Announcements, Profile, Settings
   const participantTabs = [
     { tab: 'challenges', label: 'Challenges' },
     { tab: 'team', label: 'Team' },
+    { tab: 'announcements', label: 'Announcements' },
     { tab: 'profile', label: 'Profile' },
     { tab: 'settings', label: 'Settings' },
   ];
@@ -98,52 +100,60 @@ export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConn
             </nav>
           </div>
 
-          {/* Account Menu */}
-          <div className="relative shrink-0 ml-3">
-            <button
-              onClick={() => setDropdownOpen(!dropdownOpen)}
-              className="flex items-center space-x-2 bg-[#222a38] hover:bg-[#2a3446] px-3.5 py-1.5 rounded-full border border-[#344054] transition text-slate-100"
-            >
-              <span className="text-xs font-bold text-slate-100">{user?.username}</span>
-              <span className="text-slate-400 text-xs">▾</span>
-            </button>
-
-            {dropdownOpen && (
-              <div className="absolute right-0 mt-2 w-52 bg-[#222a38] border border-[#344054] rounded-xl shadow-xl py-1 z-50">
-                <div className="px-4 py-2 border-b border-[#344054]">
-                  <p className="text-[11px] text-slate-400">Signed in as</p>
-                  <p className="text-sm font-bold text-slate-100 truncate">{user?.username}</p>
-                  <p className="text-xs text-[#10b981] font-mono font-medium truncate mt-0.5">
-                    {isAdmin ? 'Administrator' : `Team: ${teamDisplay}`}
-                  </p>
-                  <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/60 border border-[#10b981]/40 font-mono text-[#10b981] font-bold uppercase">
-                    {user?.role}
-                  </span>
-                </div>
-                {!isAdmin && (
-                  <>
-                    <button
-                      onClick={() => { setDropdownOpen(false); setActiveTab('profile'); }}
-                      className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-[#2a3446] transition"
-                    >
-                      Profile &amp; Statistics
-                    </button>
-                    <button
-                      onClick={() => { setDropdownOpen(false); setActiveTab('settings'); }}
-                      className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-[#2a3446] transition"
-                    >
-                      Settings
-                    </button>
-                  </>
-                )}
-                <button
-                  onClick={() => { setDropdownOpen(false); onLogout(); }}
-                  className="w-full text-left px-4 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-950/50 flex items-center space-x-2 transition border-t border-[#344054]"
-                >
-                  <span>Sign Out</span>
-                </button>
-              </div>
+          {/* Account Menu + Optional Participant Timer */}
+          <div className="flex items-center space-x-3 shrink-0 ml-3">
+            {!isAdmin && showTimer && (
+              <span className="font-mono text-xs font-bold tracking-wider text-white">
+                {timerFormatted}
+              </span>
             )}
+
+            <div className="relative">
+              <button
+                onClick={() => setDropdownOpen(!dropdownOpen)}
+                className="flex items-center space-x-2 bg-[#222a38] hover:bg-[#2a3446] px-3.5 py-1.5 rounded-full border border-[#344054] transition text-slate-100"
+              >
+                <span className="text-xs font-bold text-slate-100">{user?.username}</span>
+                <span className="text-slate-400 text-xs">▾</span>
+              </button>
+
+              {dropdownOpen && (
+                <div className="absolute right-0 mt-2 w-52 bg-[#222a38] border border-[#344054] rounded-xl shadow-xl py-1 z-50">
+                  <div className="px-4 py-2 border-b border-[#344054]">
+                    <p className="text-[11px] text-slate-400">Signed in as</p>
+                    <p className="text-sm font-bold text-slate-100 truncate">{user?.username}</p>
+                    <p className="text-xs text-[#10b981] font-mono font-medium truncate mt-0.5">
+                      {isAdmin ? 'Administrator' : `Team: ${teamDisplay}`}
+                    </p>
+                    <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/60 border border-[#10b981]/40 font-mono text-[#10b981] font-bold uppercase">
+                      {user?.role}
+                    </span>
+                  </div>
+                  {!isAdmin && (
+                    <>
+                      <button
+                        onClick={() => { setDropdownOpen(false); setActiveTab('profile'); }}
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-[#2a3446] transition"
+                      >
+                        Profile &amp; Statistics
+                      </button>
+                      <button
+                        onClick={() => { setDropdownOpen(false); setActiveTab('settings'); }}
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-[#2a3446] transition"
+                      >
+                        Settings
+                      </button>
+                    </>
+                  )}
+                  <button
+                    onClick={() => { setDropdownOpen(false); onLogout(); }}
+                    className="w-full text-left px-4 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-950/50 flex items-center space-x-2 transition border-t border-[#344054]"
+                  >
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
         </div>

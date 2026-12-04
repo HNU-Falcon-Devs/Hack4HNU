@@ -113,6 +113,46 @@ if ($dbConnected && $pdo) {
                 'submissions_over_time' => $hRows
             ];
 
+            // Personal Flag Accuracy & Submission Volume Timeline (Strictly for this user)
+            $pSucc = 0;
+            $pFail = 0;
+            $pHRows = [];
+            if ($userId) {
+                $stmtPSF = $pdo->prepare("
+                    SELECT 
+                        COALESCE(SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END), 0) as successful,
+                        COALESCE(SUM(CASE WHEN is_correct = 0 THEN 1 ELSE 0 END), 0) as failed
+                    FROM submissions
+                    WHERE user_id = ?
+                ");
+                $stmtPSF->execute([$userId]);
+                $psfData = $stmtPSF->fetch();
+                $pSucc = (int)($psfData['successful'] ?? 0);
+                $pFail = (int)($psfData['failed'] ?? 0);
+
+                $stmtPHourly = $pdo->prepare("
+                    SELECT 
+                        DATE_FORMAT(submitted_at, '%H:00') as hour_label,
+                        COUNT(*) as total,
+                        SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) as correct,
+                        SUM(CASE WHEN is_correct = 0 THEN 1 ELSE 0 END) as incorrect
+                    FROM submissions
+                    WHERE user_id = ? AND submitted_at >= DATE_SUB(NOW(), INTERVAL 12 HOUR)
+                    GROUP BY DATE_FORMAT(submitted_at, '%H:00')
+                    ORDER BY MIN(submitted_at) ASC
+                ");
+                $stmtPHourly->execute([$userId]);
+                $pHRows = $stmtPHourly->fetchAll() ?: [];
+            }
+
+            $personalCharts = [
+                'success_vs_failed' => [
+                    ['name' => 'Successful', 'value' => $pSucc, 'fill' => '#10b981'],
+                    ['name' => 'Failed', 'value' => $pFail, 'fill' => '#ef4444']
+                ],
+                'submissions_over_time' => $pHRows
+            ];
+
             // Category solve breakdown for statistics
             $catTotalStmt = $pdo->query("SELECT category, COUNT(*) as total FROM challenges WHERE is_enabled = 1 GROUP BY category");
             $catTotals = $catTotalStmt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
@@ -137,6 +177,7 @@ if ($dbConnected && $pdo) {
                 'is_admin' => false,
                 'privacy_notice' => 'Confidential Competition Mode: In accordance with HNU CTF rules, competitor standings are kept private during competition. Only your team\'s points and verified solves are visible.',
                 'charts' => $teamCharts,
+                'personal_charts' => $personalCharts,
                 'category_stats' => $categoryStats,
                 'team' => [
                     'team_id' => (int)$teamId,
@@ -408,6 +449,34 @@ if ($dbConnected && $pdo) {
             $demoSucc = count($solvedList);
         }
 
+        // Personal charts in demo mode (strictly current user)
+        $myUsername = $currentUser['username'] ?? 'cyberspartan';
+        $pDemoSucc = 0;
+        $pDemoFail = 0;
+        $pDemoHourlyMap = [];
+        foreach ($demoSubs as $sub) {
+            if (($sub['username'] ?? '') !== $myUsername) continue;
+            if (!empty($sub['is_correct'])) {
+                $pDemoSucc++;
+            } else {
+                $pDemoFail++;
+            }
+            $h = $sub['hour_label'] ?? date('H:00');
+            if (!isset($pDemoHourlyMap[$h])) {
+                $pDemoHourlyMap[$h] = ['hour_label' => $h, 'total' => 0, 'correct' => 0, 'incorrect' => 0];
+            }
+            $pDemoHourlyMap[$h]['total']++;
+            if (!empty($sub['is_correct'])) {
+                $pDemoHourlyMap[$h]['correct']++;
+            } else {
+                $pDemoHourlyMap[$h]['incorrect']++;
+            }
+        }
+        if (empty($demoSubs)) {
+            $mySolvedCountDemo = count(array_filter($solvedList, fn($s) => ($s['solved_by'] ?? '') === $myUsername));
+            $pDemoSucc = $mySolvedCountDemo;
+        }
+
         $manifestPath = __DIR__ . '/../../storage/challenges_data.json';
         $allChallenges = file_exists($manifestPath) ? (json_decode(file_get_contents($manifestPath), true) ?: []) : [];
         $catTotals = [];
@@ -443,6 +512,13 @@ if ($dbConnected && $pdo) {
                     ['name' => 'Failed', 'value' => $demoFail, 'fill' => '#ef4444']
                 ],
                 'submissions_over_time' => array_values($demoHourlyMap)
+            ],
+            'personal_charts' => [
+                'success_vs_failed' => [
+                    ['name' => 'Successful', 'value' => $pDemoSucc, 'fill' => '#10b981'],
+                    ['name' => 'Failed', 'value' => $pDemoFail, 'fill' => '#ef4444']
+                ],
+                'submissions_over_time' => array_values($pDemoHourlyMap)
             ],
             'category_stats' => $demoCategoryStats,
             'team' => [

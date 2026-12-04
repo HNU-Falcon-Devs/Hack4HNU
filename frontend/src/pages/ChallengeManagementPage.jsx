@@ -182,9 +182,6 @@ export default function ChallengeManagementPage() {
             <h1 className="text-2xl font-black text-slate-100 tracking-tight font-mono">
               Challenges Management
             </h1>
-            <p className="text-xs text-slate-400 font-mono mt-0.5">
-              Upload attachments/ZIPs, optional preview photos, and configure launchable IP targets
-            </p>
           </div>
         </div>
 
