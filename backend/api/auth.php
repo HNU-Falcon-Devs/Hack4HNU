@@ -112,7 +112,10 @@ switch ($action) {
                 'bravo_specter'  => ['pass' => 'Participant123!', 'role' => 'participant', 'id' => 9, 'team_id' => 2,    'team_name' => 'Team Bravo']
             ];
 
-            if (isset($demoAccounts[$username]) && $password === $demoAccounts[$username]['pass']) {
+            $overridePass = $_SESSION['demo_password_overrides'][$username] ?? null;
+            $expectedPass = $overridePass !== null ? $overridePass : ($demoAccounts[$username]['pass'] ?? null);
+
+            if (isset($demoAccounts[$username]) && $password === $expectedPass) {
                 $acc = $demoAccounts[$username];
                 $_SESSION['user_id'] = $acc['id'];
                 $_SESSION['username'] = $username;
@@ -225,6 +228,53 @@ switch ($action) {
                 'suspension_reason' => $reason
             ]
         ]);
+        break;
+
+    case 'change_password':
+        if ($method !== 'POST') {
+            sendJsonResponse(['status' => 'error', 'message' => 'Method not allowed'], 405);
+        }
+        $userId = $_SESSION['user_id'] ?? null;
+        $username = $_SESSION['username'] ?? null;
+        if (!$userId || !$username) {
+            sendJsonResponse(['status' => 'error', 'message' => 'Authentication required'], 401);
+        }
+
+        $currentPassword = $input['current_password'] ?? '';
+        $newPassword = $input['new_password'] ?? '';
+
+        if (empty($currentPassword) || empty($newPassword)) {
+            sendJsonResponse(['status' => 'error', 'message' => 'Current password and new password are required.'], 400);
+        }
+        if (strlen($newPassword) < 6) {
+            sendJsonResponse(['status' => 'error', 'message' => 'New password must be at least 6 characters.'], 400);
+        }
+
+        $pdo = getDatabaseConnection();
+        $dbConnected = isDatabaseConnected();
+
+        if ($dbConnected && $pdo) {
+            $stmt = $pdo->prepare("SELECT password_hash FROM users WHERE id = ? LIMIT 1");
+            $stmt->execute([$userId]);
+            $row = $stmt->fetch();
+            if (!$row || !password_verify($currentPassword, $row['password_hash'])) {
+                sendJsonResponse(['status' => 'error', 'message' => 'Current password is incorrect.'], 401);
+            }
+
+            $newHash = password_hash($newPassword, PASSWORD_BCRYPT);
+            try {
+                $upd = $pdo->prepare("UPDATE users SET password_hash = ?, plain_password = ? WHERE id = ?");
+                $upd->execute([$newHash, $newPassword, $userId]);
+            } catch (Exception $e) {
+                $upd = $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
+                $upd->execute([$newHash, $userId]);
+            }
+
+            sendJsonResponse(['status' => 'success', 'message' => 'Password updated successfully.']);
+        } else {
+            $_SESSION['demo_password_overrides'][$username] = $newPassword;
+            sendJsonResponse(['status' => 'success', 'message' => 'Password updated for current session.']);
+        }
         break;
 
     case 'logout':

@@ -13,11 +13,11 @@ export default function TeamAnalyticsCharts({ charts }) {
   const hasSubmissions = totalSubmissions > 0;
   const pieData = hasSubmissions
     ? [
-      { name: 'Successful', value: successfulCount, fill: '#006633' },
+      { name: 'Successful', value: successfulCount, fill: '#10b981' },
       { name: 'Failed', value: failedCount, fill: '#ef4444' }
     ]
     : [
-      { name: 'No Attempts', value: 1, fill: '#e2e8f0' }
+      { name: 'No Attempts', value: 1, fill: '#334155' }
     ];
 
   const timeline = Array.isArray(charts?.submissions_over_time) ? charts.submissions_over_time : [];
@@ -26,10 +26,10 @@ export default function TeamAnalyticsCharts({ charts }) {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
       {/* Chart 1: FLAG ACCURACY */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+      <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-5 shadow-sm space-y-3">
+        <div className="flex items-center justify-between pb-2 border-b border-[#344054]">
           <div>
-            <h2 className="text-xs font-bold font-mono text-slate-800 uppercase tracking-wider flex items-center space-x-2">
+            <h2 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider flex items-center space-x-2">
               <span>FLAG ACCURACY (SUCCESSFUL VS FAILED)</span>
             </h2>
           </div>
@@ -50,20 +50,19 @@ export default function TeamAnalyticsCharts({ charts }) {
                 {pieData.map((entry, index) => (
                   <Cell
                     key={`cell-${index}`}
-                    fill={entry.fill || (entry.name === 'Successful' ? '#006633' : '#ef4444')}
+                    fill={entry.fill || (entry.name === 'Successful' ? '#10b981' : '#ef4444')}
                   />
                 ))}
               </Pie>
               {hasSubmissions && (
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#ffffff',
-                    borderColor: '#e2e8f0',
+                    backgroundColor: '#151b24',
+                    borderColor: '#344054',
                     borderRadius: '0.75rem',
-                    color: '#0f172a',
+                    color: '#f1f5f9',
                     fontFamily: 'monospace',
-                    fontSize: '12px',
-                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
+                    fontSize: '12px'
                   }}
                 />
               )}
@@ -72,7 +71,7 @@ export default function TeamAnalyticsCharts({ charts }) {
                   verticalAlign="bottom"
                   height={36}
                   iconType="circle"
-                  wrapperStyle={{ fontSize: '11px', fontFamily: 'monospace', color: '#64748b' }}
+                  wrapperStyle={{ fontSize: '11px', fontFamily: 'monospace', color: '#94a3b8' }}
                 />
               )}
             </PieChart>
@@ -80,22 +79,22 @@ export default function TeamAnalyticsCharts({ charts }) {
 
           {!hasSubmissions && (
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center p-4">
-              <span className="text-xs font-mono font-bold text-slate-700">0 Submissions</span>
+              <span className="text-xs font-mono font-bold text-slate-200">0 Submissions</span>
               <span className="text-[10px] text-slate-400 font-sans mt-0.5">Awaiting first flag attempt</span>
             </div>
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-center font-mono">
-          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-            <span className="text-[10px] text-slate-500 uppercase block">Successful Solves</span>
-            <span className="text-lg font-bold text-[#006633]">
+        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#344054] text-center font-mono">
+          <div className="bg-[#151b24] p-2.5 rounded-xl border border-[#344054]">
+            <span className="text-[10px] text-slate-400 uppercase block">Successful Solves</span>
+            <span className="text-lg font-bold text-[#10b981]">
               {successfulCount}
             </span>
           </div>
-          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-            <span className="text-[10px] text-slate-500 uppercase block">Failed Submissions</span>
-            <span className="text-lg font-bold text-rose-600">
+          <div className="bg-[#151b24] p-2.5 rounded-xl border border-[#344054]">
+            <span className="text-[10px] text-slate-400 uppercase block">Failed Submissions</span>
+            <span className="text-lg font-bold text-rose-400">
               {failedCount}
             </span>
           </div>
@@ -103,10 +102,10 @@ export default function TeamAnalyticsCharts({ charts }) {
       </div>
 
       {/* Chart 2: SUBMISSION VOLUME TIMELINE */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+      <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-5 shadow-sm space-y-3">
+        <div className="flex items-center justify-between pb-2 border-b border-[#344054]">
           <div>
-            <h2 className="text-xs font-bold font-mono text-slate-800 uppercase tracking-wider flex items-center space-x-2">
+            <h2 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider flex items-center space-x-2">
               <span>SUBMISSION VOLUME TIMELINE</span>
             </h2>
           </div>
@@ -118,11 +117,11 @@ export default function TeamAnalyticsCharts({ charts }) {
               <AreaChart data={timeline} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#006633" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#006633" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
                   </linearGradient>
                   <linearGradient id="colorCorrect" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#eab308" stopOpacity={0.25} />
+                    <stop offset="5%" stopColor="#eab308" stopOpacity={0.3} />
                     <stop offset="95%" stopColor="#eab308" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
@@ -141,20 +140,19 @@ export default function TeamAnalyticsCharts({ charts }) {
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#ffffff',
-                    borderColor: '#e2e8f0',
+                    backgroundColor: '#151b24',
+                    borderColor: '#344054',
                     borderRadius: '0.75rem',
-                    color: '#0f172a',
+                    color: '#f1f5f9',
                     fontFamily: 'monospace',
-                    fontSize: '11px',
-                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
+                    fontSize: '11px'
                   }}
                 />
                 <Area
                   type="monotone"
                   dataKey="total"
                   name="Total Submissions"
-                  stroke="#006633"
+                  stroke="#10b981"
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#colorTotal)"
@@ -171,15 +169,15 @@ export default function TeamAnalyticsCharts({ charts }) {
               </AreaChart>
             </ResponsiveContainer>
           ) : (
-            <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-1.5 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
-              <span className="text-xs font-mono font-bold text-slate-700">No Submission Activity Yet</span>
+            <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-1.5 border border-dashed border-[#344054] rounded-xl bg-[#151b24]/60">
+              <span className="text-xs font-mono font-bold text-slate-300">No Submission Activity Yet</span>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between text-xs font-mono text-slate-500 pt-2 border-t border-slate-100">
+        <div className="flex items-center justify-between text-xs font-mono text-slate-400 pt-2 border-t border-[#344054]">
           <div className="flex items-center space-x-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#006633]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#10b981]" />
             <span>Total Attempts</span>
           </div>
           <div className="flex items-center space-x-2">

@@ -107,11 +107,28 @@ if ($dbConnected && $pdo) {
 
             $teamCharts = [
                 'success_vs_failed' => [
-                    ['name' => 'Successful', 'value' => $succ, 'fill' => '#006633'],
+                    ['name' => 'Successful', 'value' => $succ, 'fill' => '#10b981'],
                     ['name' => 'Failed', 'value' => $fail, 'fill' => '#ef4444']
                 ],
                 'submissions_over_time' => $hRows
             ];
+
+            // Category solve breakdown for statistics
+            $catTotalStmt = $pdo->query("SELECT category, COUNT(*) as total FROM challenges WHERE is_enabled = 1 GROUP BY category");
+            $catTotals = $catTotalStmt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
+            $catSolvedMap = [];
+            foreach ($solvedChallenges as $sc) {
+                $cat = $sc['category'] ?? 'Miscellaneous';
+                $catSolvedMap[$cat] = ($catSolvedMap[$cat] ?? 0) + 1;
+            }
+            $categoryStats = [];
+            foreach ($catTotals as $catName => $totalCnt) {
+                $categoryStats[] = [
+                    'category' => $catName,
+                    'solved' => (int)($catSolvedMap[$catName] ?? 0),
+                    'total' => (int)$totalCnt
+                ];
+            }
 
             sendJsonResponse([
                 'status' => 'success',
@@ -120,6 +137,7 @@ if ($dbConnected && $pdo) {
                 'is_admin' => false,
                 'privacy_notice' => 'Confidential Competition Mode: In accordance with HNU CTF rules, competitor standings are kept private during competition. Only your team\'s points and verified solves are visible.',
                 'charts' => $teamCharts,
+                'category_stats' => $categoryStats,
                 'team' => [
                     'team_id' => (int)$teamId,
                     'team_name' => $teamName,
@@ -390,6 +408,28 @@ if ($dbConnected && $pdo) {
             $demoSucc = count($solvedList);
         }
 
+        $manifestPath = __DIR__ . '/../../storage/challenges_data.json';
+        $allChallenges = file_exists($manifestPath) ? (json_decode(file_get_contents($manifestPath), true) ?: []) : [];
+        $catTotals = [];
+        foreach ($allChallenges as $cItem) {
+            if (empty($cItem['is_enabled'])) continue;
+            $cName = $cItem['category'] ?? 'Miscellaneous';
+            $catTotals[$cName] = ($catTotals[$cName] ?? 0) + 1;
+        }
+        $catSolvedMap = [];
+        foreach ($solvedList as $sc) {
+            $cName = $sc['category'] ?? 'Miscellaneous';
+            $catSolvedMap[$cName] = ($catSolvedMap[$cName] ?? 0) + 1;
+        }
+        $demoCategoryStats = [];
+        foreach ($catTotals as $catName => $totalCnt) {
+            $demoCategoryStats[] = [
+                'category' => $catName,
+                'solved' => (int)($catSolvedMap[$catName] ?? 0),
+                'total' => (int)$totalCnt
+            ];
+        }
+
         sendJsonResponse([
             'status' => 'success',
             'db_connected' => false,
@@ -399,11 +439,12 @@ if ($dbConnected && $pdo) {
             'privacy_notice' => 'Confidential Competition Mode: In accordance with HNU CTF rules, competitor standings are kept private during competition. Only your team\'s points and verified solves are visible.',
             'charts' => [
                 'success_vs_failed' => [
-                    ['name' => 'Successful', 'value' => $demoSucc, 'fill' => '#006633'],
+                    ['name' => 'Successful', 'value' => $demoSucc, 'fill' => '#10b981'],
                     ['name' => 'Failed', 'value' => $demoFail, 'fill' => '#ef4444']
                 ],
                 'submissions_over_time' => array_values($demoHourlyMap)
             ],
+            'category_stats' => $demoCategoryStats,
             'team' => [
                 'team_id' => $teamId,
                 'team_name' => $teamName,

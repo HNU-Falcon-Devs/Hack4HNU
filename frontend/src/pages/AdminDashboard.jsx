@@ -211,10 +211,10 @@ export default function AdminDashboard() {
     switch ((cat || '').toLowerCase()) {
       case 'web': return 'bg-blue-50 border-blue-200 text-blue-700';
       case 'osint': return 'bg-purple-50 border-purple-200 text-purple-700';
-      case 'forensics': return 'bg-amber-50 border-amber-200 text-amber-700';
+      case 'forensics': return 'bg-amber-50 border-amber-200 text-amber-300';
       case 'network': return 'bg-cyan-50 border-cyan-200 text-cyan-700';
       case 'steganography': return 'bg-pink-50 border-pink-200 text-pink-700';
-      default: return 'bg-emerald-50 border-emerald-200 text-[#006633]';
+      default: return 'bg-emerald-950/60 border-[#10b981]/40 text-[#10b981]';
     }
   };
 
@@ -222,24 +222,22 @@ export default function AdminDashboard() {
     <div className="space-y-6">
 
       {/* ── Competition Timer ─────────────────────────────────────────────── */}
-      <div className={`bg-white border rounded-2xl p-6 shadow-sm relative overflow-hidden ${isExpired ? 'border-red-300' : isRunning ? 'border-emerald-300' : 'border-slate-200'}`}>
-        <div className="absolute top-0 left-0 right-0 h-1 bg-[#006633]" />
-        <div className="absolute top-1 left-0 right-0 h-0.5 bg-[#eab308]" />
+      <div className={`bg-[#222a38] border border-[#344054] rounded-2xl p-6 shadow-sm relative overflow-hidden ${isExpired ? 'border-red-300' : isRunning ? 'border-emerald-300' : 'border-[#344054]'}`}>
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-1">
 
           {/* Timer Display */}
           <div className="text-center sm:text-left">
-            <div className="text-xs font-mono text-slate-500 uppercase tracking-widest mb-1 flex items-center space-x-2">
+            <div className="text-xs font-mono text-slate-400 uppercase tracking-widest mb-1 flex items-center space-x-2">
               <span>Competition Timer</span>
               {isRunning && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 border border-emerald-300 text-[#006633]">LIVE</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 border border-emerald-300 text-[#10b981]">LIVE</span>
               )}
               {isExpired && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 border border-red-300 text-red-600">ENDED</span>
               )}
             </div>
-            <div className={`text-5xl font-black font-mono tracking-widest ${isExpired ? 'text-red-600' : isRunning ? 'text-[#006633]' : 'text-slate-900'}`}>
+            <div className={`text-5xl font-black font-mono tracking-widest ${isExpired ? 'text-red-600' : isRunning ? 'text-[#10b981]' : 'text-slate-100'}`}>
               {formatTime(displayMs)}
             </div>
           </div>
@@ -247,7 +245,7 @@ export default function AdminDashboard() {
           <button
             onClick={loadData}
             disabled={loading}
-            className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 rounded-xl text-xs font-mono transition-colors"
+            className="px-3.5 py-2 bg-[#151b24] hover:bg-[#2a3446] border border-[#344054] text-slate-200 rounded-xl text-xs font-mono transition-colors"
           >
             <span>Refresh</span>
           </button>
@@ -274,13 +272,13 @@ export default function AdminDashboard() {
               )}
               <button
                 onClick={handleReset}
-                className="flex items-center space-x-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 rounded-xl text-sm font-bold transition-colors"
+                className="flex items-center space-x-2 px-4 py-2.5 bg-[#151b24] hover:bg-[#2a3446] border border-[#344054] text-slate-200 rounded-xl text-sm font-bold transition-colors"
               >
                 <span>Reset</span>
               </button>
               <button
                 onClick={handleOpenEdit}
-                className="flex items-center space-x-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 rounded-xl text-sm font-bold transition-colors"
+                className="flex items-center space-x-2 px-4 py-2.5 bg-[#151b24] hover:bg-[#2a3446] border border-[#344054] text-slate-200 rounded-xl text-sm font-bold transition-colors"
               >
                 <span>Edit Time</span>
               </button>
@@ -288,7 +286,7 @@ export default function AdminDashboard() {
 
             {/* Add/Remove Time */}
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-slate-500 font-mono">Adjust:</span>
+              <span className="text-xs text-slate-400 font-mono">Adjust:</span>
               {[
                 { label: '+5m', ms: 5 * 60 * 1000 },
                 { label: '+15m', ms: 15 * 60 * 1000 },
@@ -300,8 +298,8 @@ export default function AdminDashboard() {
                   key={label}
                   onClick={() => handleAddTime(ms)}
                   className={`px-3 py-1 rounded-lg text-xs font-mono font-bold border transition-colors ${ms > 0
-                    ? 'bg-emerald-50 border-emerald-300 text-[#006633] hover:bg-emerald-100'
-                    : 'bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100'
+                    ? 'bg-emerald-950/60 border-[#10b981]/50 text-[#10b981] hover:bg-emerald-100'
+                    : 'bg-rose-950/60 border-rose-500/50 text-rose-300 hover:bg-rose-100'
                     }`}
                 >
                   {label}
@@ -314,11 +312,11 @@ export default function AdminDashboard() {
 
       {/* ── Edit Time Modal ───────────────────────────────────────────────── */}
       {editingTime && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 w-full max-w-sm shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-6 w-full max-w-sm shadow-xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900 font-mono">Set Timer</h3>
-              <button onClick={() => setEditingTime(false)} className="text-slate-400 hover:text-slate-600">
+              <h3 className="text-base font-bold text-slate-100 font-mono">Set Timer</h3>
+              <button onClick={() => setEditingTime(false)} className="text-slate-400 hover:text-slate-400">
                 ✕
               </button>
             </div>
@@ -331,21 +329,21 @@ export default function AdminDashboard() {
                 <React.Fragment key={label}>
                   {i > 0 && <span className="text-2xl font-black text-slate-400">:</span>}
                   <div className="flex flex-col items-center flex-1">
-                    <span className="text-[10px] text-slate-500 font-mono mb-1">{label}</span>
+                    <span className="text-[10px] text-slate-400 font-mono mb-1">{label}</span>
                     <input
                       type="number"
                       min="0"
                       max={max}
                       value={value}
                       onChange={(e) => set(String(parseInt(e.target.value) || 0).padStart(2, '0'))}
-                      className="w-full text-center bg-slate-50 border border-slate-300 rounded-xl p-2 text-2xl font-black font-mono text-slate-900 focus:border-[#006633] focus:outline-none"
+                      className="w-full text-center bg-[#151b24] border border-[#344054] rounded-xl p-2 text-2xl font-black font-mono text-slate-100 focus:border-[#006633] focus:outline-none"
                     />
                   </div>
                 </React.Fragment>
               ))}
             </div>
             <div className="flex justify-end space-x-2 pt-2">
-              <button onClick={() => setEditingTime(false)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 rounded-xl text-xs font-mono transition-colors">Cancel</button>
+              <button onClick={() => setEditingTime(false)} className="px-4 py-2 bg-[#151b24] hover:bg-[#2a3446] border border-[#344054] text-slate-200 rounded-xl text-xs font-mono transition-colors">Cancel</button>
               <button onClick={handleSaveEdit} className="px-5 py-2 bg-[#006633] hover:bg-[#004d26] text-white rounded-xl text-xs font-bold transition-colors shadow-sm flex items-center space-x-1.5">
                 <span>Apply</span>
               </button>
@@ -359,40 +357,40 @@ export default function AdminDashboard() {
 
         {/* Teams & Players */}
         <div className="xl:col-span-2 space-y-4">
-          <h2 className="text-sm font-bold text-slate-900 font-mono uppercase tracking-wider flex items-center space-x-2">
+          <h2 className="text-sm font-bold text-slate-100 font-mono uppercase tracking-wider flex items-center space-x-2">
             <span>Teams &amp; Participants</span>
-            <span className="text-slate-500 font-normal normal-case">({leaderboard.length} teams)</span>
+            <span className="text-slate-400 font-normal normal-case">({leaderboard.length} teams)</span>
           </h2>
 
           {loading ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-slate-500 font-mono text-sm">
+            <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-12 text-center text-slate-400 font-mono text-sm">
               Loading teams...
             </div>
           ) : leaderboard.map((team, ti) => (
-            <div key={team.team_id || team.team_name} className="bg-white border border-slate-200 hover:border-[#006633] transition-colors rounded-2xl overflow-hidden shadow-sm">
+            <div key={team.team_id || team.team_name} className="bg-[#222a38] border border-[#344054] hover:border-[#006633] transition-colors rounded-2xl overflow-hidden shadow-sm">
               {/* Team header */}
-              <div className="flex items-center justify-between px-5 py-3.5 bg-slate-50 border-b border-slate-200">
+              <div className="flex items-center justify-between px-5 py-3.5 bg-[#1c2330] border-b border-[#344054]">
                 <div className="flex items-center space-x-3">
                   <span className="font-mono text-xs font-bold text-[#eab308]">#{ti + 1}</span>
-                  <span className="font-bold text-slate-900 text-sm">{team.team_name}</span>
+                  <span className="font-bold text-slate-100 text-sm">{team.team_name}</span>
                 </div>
                 <div className="flex items-center space-x-3">
-                  <span className="text-xs font-mono text-slate-500">
+                  <span className="text-xs font-mono text-slate-400">
                     {(team.members || []).length} / 4 members
                   </span>
-                  <div className="flex items-center space-x-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200">
-                    <span className="text-sm font-black text-[#006633] font-mono">{team.total_points ?? 0}</span>
-                    <span className="text-[10px] text-slate-500 font-mono">pts</span>
+                  <div className="flex items-center space-x-1.5 px-3 py-1 rounded-full bg-emerald-950/50 border border-emerald-200">
+                    <span className="text-sm font-black text-[#10b981] font-mono">{team.total_points ?? 0}</span>
+                    <span className="text-[10px] text-slate-400 font-mono">pts</span>
                   </div>
                 </div>
               </div>
 
               {/* Members grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y divide-slate-100">
+              <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y divide-[#344054]/60">
                 {(team.members || []).slice(0, 4).map((m, mi) => (
                   <div key={m.username || mi} className="px-4 py-3 space-y-1">
-                    <span className="text-xs font-bold text-slate-800 truncate block">{m.username}</span>
-                    <div className="text-[11px] font-mono text-[#006633]">{m.points ?? 0} pts</div>
+                    <span className="text-xs font-bold text-slate-200 truncate block">{m.username}</span>
+                    <div className="text-[11px] font-mono text-[#10b981]">{m.points ?? 0} pts</div>
                   </div>
                 ))}
                 {/* Pad empty slots */}
@@ -408,31 +406,31 @@ export default function AdminDashboard() {
 
         {/* Solve Events Feed */}
         <div className="space-y-4">
-          <h2 className="text-sm font-bold text-slate-900 font-mono uppercase tracking-wider flex items-center space-x-2">
+          <h2 className="text-sm font-bold text-slate-100 font-mono uppercase tracking-wider flex items-center space-x-2">
             <span>Solve Events</span>
-            <span className="text-slate-500 font-normal normal-case">({solves.length})</span>
+            <span className="text-slate-400 font-normal normal-case">({solves.length})</span>
           </h2>
 
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl overflow-hidden shadow-sm">
             {solves.length === 0 ? (
-              <div className="p-8 text-center text-slate-500 font-mono text-sm">
+              <div className="p-8 text-center text-slate-400 font-mono text-sm">
                 No solves recorded yet.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
+              <div className="divide-y divide-[#344054]/60 max-h-[600px] overflow-y-auto">
                 {solves.map((s, i) => (
-                  <div key={i} className="px-4 py-3 hover:bg-slate-50 transition-colors space-y-1.5">
+                  <div key={i} className="px-4 py-3 hover:bg-[#1c2330] transition-colors space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center space-x-2 min-w-0">
-                        <span className="text-xs font-bold text-slate-900 truncate">{s.challenge_title}</span>
+                        <span className="text-xs font-bold text-slate-100 truncate">{s.challenge_title}</span>
                       </div>
                       <span className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold border font-mono ${catColor(s.category)}`}>
                         {s.category}
                       </span>
                     </div>
                     <div className="flex items-center justify-between pl-5">
-                      <div className="text-[11px] font-mono text-slate-500">
-                        <span className="text-[#006633] font-bold">{s.username}</span>
+                      <div className="text-[11px] font-mono text-slate-400">
+                        <span className="text-[#10b981] font-bold">{s.username}</span>
                         <span className="text-slate-400 mx-1">·</span>
                         <span>{s.team_name}</span>
                       </div>

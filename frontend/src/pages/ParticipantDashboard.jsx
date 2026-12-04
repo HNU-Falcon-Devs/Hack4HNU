@@ -23,12 +23,6 @@ export default function ParticipantDashboard({ user }) {
 
       {/* ── Big Competition Countdown Timer ────────────────────────── */}
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm text-center relative overflow-hidden">
-        
-        {/* Top Green & Yellow dual stripe */}
-        <div className="w-full">
-          <div className="h-1 bg-[#006633]" />
-          <div className="h-0.5 bg-[#eab308]" />
-        </div>
 
         <div className="p-6 sm:p-10">
           {/* Top Meta info: Team & Status */}

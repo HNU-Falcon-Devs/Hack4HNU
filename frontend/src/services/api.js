@@ -47,6 +47,12 @@ export const api = {
   
   logout: () => request('/auth.php?action=logout', { method: 'POST' }),
 
+  changePassword: (currentPassword, newPassword) =>
+    request('/auth.php?action=change_password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+    }),
+
   // Challenges
   getChallenges: (params = {}) => {
     const query = new URLSearchParams(params).toString();
@@ -68,7 +74,64 @@ export const api = {
       body: JSON.stringify({ id })
     }),
 
-  getChallengeImageUrl: (slug) => `${API_BASE}/challenges.php?action=image&slug=${slug}`,
+  getChallengeImageUrl: (slug, v = '') => `${API_BASE}/challenges.php?action=image&slug=${encodeURIComponent(slug)}${v ? `&v=${encodeURIComponent(v)}` : ''}`,
+
+  uploadAttachment: async (challengeId, files) => {
+    const formData = new FormData();
+    formData.append('challenge_id', challengeId);
+    const list = Array.isArray(files) ? files : Array.from(files || []);
+    list.forEach((f) => formData.append('files[]', f));
+    try {
+      const response = await fetch(`${API_BASE}/challenges.php?action=upload_attachment`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
+      return await response.json();
+    } catch (error) {
+      return { status: 'error', message: 'Failed to upload challenge attachment(s).' };
+    }
+  },
+
+  deleteAttachment: (challengeId, attachmentId, filename) =>
+    request('/challenges.php?action=delete_attachment', {
+      method: 'POST',
+      body: JSON.stringify({ challenge_id: challengeId, attachment_id: attachmentId, filename })
+    }),
+
+  uploadChallengePhoto: async (challengeId, photoFile) => {
+    const formData = new FormData();
+    formData.append('challenge_id', challengeId);
+    formData.append('photo', photoFile);
+    try {
+      const response = await fetch(`${API_BASE}/challenges.php?action=upload_photo`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
+      return await response.json();
+    } catch (error) {
+      return { status: 'error', message: 'Failed to upload challenge photo.' };
+    }
+  },
+
+  removeChallengePhoto: (challengeId) =>
+    request('/challenges.php?action=remove_photo', {
+      method: 'POST',
+      body: JSON.stringify({ challenge_id: challengeId })
+    }),
+
+  launchChallenge: (challengeId) =>
+    request('/challenges.php?action=launch', {
+      method: 'POST',
+      body: JSON.stringify({ challenge_id: challengeId })
+    }),
+
+  stopChallengeInstance: (challengeId) =>
+    request('/challenges.php?action=stop_instance', {
+      method: 'POST',
+      body: JSON.stringify({ challenge_id: challengeId })
+    }),
 
   getDownloadUrl: (id, slug, filename) => {
     if (id) {
@@ -139,6 +202,12 @@ export const api = {
     request('/screenshot_event.php', {
       method: 'POST',
       body: JSON.stringify({})
+    }),
+
+  reportSecurityEvent: (payload) =>
+    request('/security_event.php', {
+      method: 'POST',
+      body: JSON.stringify(payload)
     }),
 
   // Announcements

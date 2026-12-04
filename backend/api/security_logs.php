@@ -87,7 +87,14 @@ if ($dbConnected && $pdo) {
         'logs' => $logs
     ]);
 } else {
-    // Realistic fallback security logs in demo mode
+    // Realistic fallback security logs in demo mode + live recorded AI / proctoring events
+    $eventsFile = __DIR__ . '/../../storage/ai_security_events.json';
+    $liveEvents = [];
+    if (file_exists($eventsFile)) {
+        $decoded = json_decode(file_get_contents($eventsFile), true);
+        if (is_array($decoded)) $liveEvents = $decoded;
+    }
+
     $demoLogs = [
         [
             'id' => 105,
@@ -156,15 +163,32 @@ if ($dbConnected && $pdo) {
         ]
     ];
 
+    $allDemoLogs = array_merge($liveEvents, $demoLogs);
+    $filteredLogs = array_values(array_filter($allDemoLogs, function ($log) use ($search, $eventType, $threatLevel) {
+        if (!empty($eventType) && $eventType !== 'ALL' && ($log['event_type'] ?? '') !== $eventType) {
+            return false;
+        }
+        if (!empty($threatLevel) && $threatLevel !== 'ALL' && ($log['threat_level'] ?? '') !== $threatLevel) {
+            return false;
+        }
+        if (!empty($search)) {
+            $hay = strtolower(($log['username'] ?? '') . ' ' . ($log['ip_address'] ?? '') . ' ' . ($log['challenge_name'] ?? '') . ' ' . ($log['detection_reason'] ?? ''));
+            if (strpos($hay, strtolower($search)) === false) {
+                return false;
+            }
+        }
+        return true;
+    }));
+
     sendJsonResponse([
         'status' => 'success',
         'db_connected' => false,
         'is_demo' => true,
         'page' => 1,
         'limit' => 20,
-        'total' => count($demoLogs),
+        'total' => count($filteredLogs),
         'total_pages' => 1,
-        'logs' => $demoLogs
+        'logs' => $filteredLogs
     ]);
 }
 

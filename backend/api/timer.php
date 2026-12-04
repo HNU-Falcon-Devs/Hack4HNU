@@ -62,6 +62,10 @@ function saveStoredTimer($pdo, $timerState, $storageFile) {
         } catch (Exception $e) { }
     }
 
+    $dir = dirname($storageFile);
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
     @file_put_contents($storageFile, $json);
 }
 

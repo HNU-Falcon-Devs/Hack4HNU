@@ -110,7 +110,8 @@ switch ($action) {
                     'solver' => $user['username'],
                     'solved_at' => date('Y-m-d H:i:s'),
                     'points' => (int)$target['points'],
-                    'title' => $target['title']
+                    'title' => $target['title'],
+                    'category' => $target['category'] ?? 'Miscellaneous'
                 ];
                 if (!isset($_SESSION['demo_solves'])) {
                     $_SESSION['demo_solves'] = [];

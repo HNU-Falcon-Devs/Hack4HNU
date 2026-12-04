@@ -1,11 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Flag, Edit3, Eye, EyeOff, CheckCircle, Power, Users, Plus,
-  Search, Download, ExternalLink, ShieldCheck, RefreshCw, X, Trash2
-} from 'lucide-react';
 import { api } from '../services/api';
 
-const CATEGORIES = ['Web', 'OSINT', 'Network', 'Forensics', 'Steganography', 'Miscellaneous'];
+const CATEGORIES = [
+  'Web',
+  'Cryptography',
+  'Reverse Engineering',
+  'Binary Exploitation',
+  'Forensics',
+  'OSINT',
+  'Network',
+  'Steganography',
+  'Hardware / IoT',
+  'Mobile',
+  'Miscellaneous'
+];
 const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
 
 const BLANK_CHALLENGE = {
@@ -18,8 +26,12 @@ export default function ChallengeManagementPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [editChallenge, setEditChallenge] = useState(null);
+  const [editFiles, setEditFiles] = useState([]);
+  const [editPhoto, setEditPhoto] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newChallenge, setNewChallenge] = useState({ ...BLANK_CHALLENGE });
+  const [createFiles, setCreateFiles] = useState([]);
+  const [createPhoto, setCreatePhoto] = useState(null);
   const [creating, setCreating] = useState(false);
   const [showSolversModal, setShowSolversModal] = useState(null);
   const [solversList, setSolversList] = useState([]);
@@ -51,13 +63,51 @@ export default function ChallengeManagementPage() {
 
     setSaving(true);
     const res = await api.updateChallenge(editChallenge);
-    setSaving(false);
-
     if (res.status === 'success') {
+      if (editFiles.length > 0) {
+        const upRes = await api.uploadAttachment(editChallenge.id, editFiles);
+        if (upRes.status !== 'success') {
+          alert(upRes.message || 'Some attachments failed to upload');
+        }
+      }
+      if (editPhoto) {
+        const pRes = await api.uploadChallengePhoto(editChallenge.id, editPhoto);
+        if (pRes.status !== 'success') {
+          alert(pRes.message || 'Preview photo upload failed');
+        }
+      }
+      setSaving(false);
       setEditChallenge(null);
+      setEditFiles([]);
+      setEditPhoto(null);
       loadChallenges();
     } else {
+      setSaving(false);
       alert(res.message || 'Failed to update challenge');
+    }
+  };
+
+  const handleDeleteExistingAttachment = async (att) => {
+    if (!editChallenge) return;
+    if (!confirm(`Remove attachment "${att.filename}"?`)) return;
+    const res = await api.deleteAttachment(editChallenge.id, att.id, att.filename);
+    if (res.status === 'success') {
+      setEditChallenge(prev => ({
+        ...prev,
+        attachments: (prev.attachments || []).filter(a => a.filename !== att.filename)
+      }));
+      loadChallenges();
+    } else {
+      alert(res.message || 'Failed to delete attachment');
+    }
+  };
+
+  const handleRemoveExistingPhoto = async () => {
+    if (!editChallenge) return;
+    const res = await api.removeChallengePhoto(editChallenge.id);
+    if (res.status === 'success') {
+      setEditChallenge(prev => ({ ...prev, has_photo: false, image_path: null }));
+      loadChallenges();
     }
   };
 
@@ -75,12 +125,28 @@ export default function ChallengeManagementPage() {
     e.preventDefault();
     setCreating(true);
     const res = await api.createChallenge(newChallenge);
-    setCreating(false);
-    if (res.status === 'success') {
+
+    if (res.status === 'success' && res.id) {
+      if (createFiles.length > 0) {
+        const upRes = await api.uploadAttachment(res.id, createFiles);
+        if (upRes.status !== 'success') {
+          alert(upRes.message || 'Challenge created, but attachment upload failed.');
+        }
+      }
+      if (createPhoto) {
+        const pRes = await api.uploadChallengePhoto(res.id, createPhoto);
+        if (pRes.status !== 'success') {
+          alert(pRes.message || 'Challenge created, but preview photo upload failed.');
+        }
+      }
+      setCreating(false);
       setNewChallenge({ ...BLANK_CHALLENGE });
+      setCreateFiles([]);
+      setCreatePhoto(null);
       setShowCreateModal(false);
       loadChallenges();
     } else {
+      setCreating(false);
       alert(res.message || 'Failed to create challenge');
     }
   };
@@ -109,15 +175,16 @@ export default function ChallengeManagementPage() {
     <div className="space-y-6">
 
       {/* Header Banner */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden">
-        <div className="absolute top-0 left-0 right-0 h-1 bg-[#006633]" />
-        <div className="absolute top-1 left-0 right-0 h-0.5 bg-[#eab308]" />
+      <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden">
 
         <div className="flex items-center space-x-3 pt-1">
           <div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight font-mono">
-              Challenges Dashboard
+            <h1 className="text-2xl font-black text-slate-100 tracking-tight font-mono">
+              Challenges Management
             </h1>
+            <p className="text-xs text-slate-400 font-mono mt-0.5">
+              Upload attachments/ZIPs, optional preview photos, and configure launchable IP targets
+            </p>
           </div>
         </div>
 
@@ -125,13 +192,18 @@ export default function ChallengeManagementPage() {
           <button
             onClick={loadChallenges}
             disabled={loading}
-            className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 rounded-xl text-xs font-mono flex items-center space-x-1.5 transition-colors"
+            className="px-3.5 py-2 bg-[#151b24] hover:bg-[#2a3446] border border-[#344054] text-slate-200 rounded-xl text-xs font-mono transition-colors"
           >
             <span>Reload</span>
           </button>
           <button
-            onClick={() => { setNewChallenge({ ...BLANK_CHALLENGE }); setShowCreateModal(true); }}
-            className="px-4 py-2 bg-[#006633] hover:bg-[#004d26] text-white rounded-xl text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm"
+            onClick={() => {
+              setNewChallenge({ ...BLANK_CHALLENGE });
+              setCreateFiles([]);
+              setCreatePhoto(null);
+              setShowCreateModal(true);
+            }}
+            className="px-4 py-2 bg-[#006633] hover:bg-[#007a3d] text-white rounded-xl text-xs font-mono font-bold transition-colors shadow-sm"
           >
             <span>Add Challenge</span>
           </button>
@@ -139,48 +211,49 @@ export default function ChallengeManagementPage() {
       </div>
 
       {/* Search Bar */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+      <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-4 shadow-sm flex items-center justify-between">
         <div className="relative w-full sm:w-96">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search challenges by title or category..."
-            className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:border-[#006633] transition-colors focus:outline-none"
+            className="w-full bg-[#151b24] border border-[#344054] rounded-xl px-3 py-1.5 text-xs font-mono text-slate-100 placeholder-slate-500 focus:border-[#10b981] transition-colors focus:outline-none"
           />
         </div>
-        <span className="text-xs text-slate-500 font-mono hidden sm:block">
-          Total Imported: {challenges.length}
+        <span className="text-xs text-slate-400 font-mono hidden sm:block">
+          Total Challenges: {challenges.length}
         </span>
       </div>
 
       {/* Challenges Admin Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+      <div className="bg-[#222a38] border border-[#344054] rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase tracking-wider text-[11px]">
+            <thead className="bg-[#151b24] text-slate-400 border-b border-[#344054] uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="px-5 py-3.5">ID</th>
                 <th className="px-5 py-3.5">Title</th>
                 <th className="px-5 py-3.5">Category</th>
                 <th className="px-5 py-3.5">Difficulty</th>
                 <th className="px-5 py-3.5">Points</th>
+                <th className="px-5 py-3.5">Files / Photo</th>
                 <th className="px-5 py-3.5">Configured Flag Key</th>
                 <th className="px-5 py-3.5">Status</th>
                 <th className="px-5 py-3.5">Solves</th>
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#344054]/60">
               {loading ? (
                 <tr>
-                  <td colSpan="9" className="px-5 py-12 text-center text-slate-400">
+                  <td colSpan="10" className="px-5 py-12 text-center text-slate-400">
                     Loading challenge configurations...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="px-5 py-12 text-center text-slate-500">
+                  <td colSpan="10" className="px-5 py-12 text-center text-slate-400">
                     No challenges matched your query.
                   </td>
                 </tr>
@@ -188,24 +261,32 @@ export default function ChallengeManagementPage() {
                 filtered.map((ch) => {
                   const isRevealed = revealFlags[ch.id];
                   return (
-                    <tr key={ch.id} className="hover:bg-slate-50 transition-colors">
+                    <tr key={ch.id} className="hover:bg-[#293244]/50 transition-colors">
                       <td className="px-5 py-3.5 text-slate-400 font-bold">#{ch.id}</td>
-                      <td className="px-5 py-3.5 font-bold text-slate-900 whitespace-nowrap">{ch.title}</td>
-                      <td className="px-5 py-3.5 text-[#006633] font-bold">{ch.category}</td>
+                      <td className="px-5 py-3.5 font-bold text-slate-100 whitespace-nowrap">{ch.title}</td>
+                      <td className="px-5 py-3.5 text-[#10b981] font-bold whitespace-nowrap">{ch.category}</td>
                       <td className="px-5 py-3.5">
-                        <span className="px-2 py-0.5 rounded text-[10px] bg-slate-100 border border-slate-200 text-slate-700">
+                        <span className="px-2 py-0.5 rounded text-[10px] bg-[#151b24] border border-[#344054] text-slate-300">
                           {ch.difficulty}
                         </span>
                       </td>
                       <td className="px-5 py-3.5 font-bold text-[#eab308]">{ch.points}</td>
+                      <td className="px-5 py-3.5 whitespace-nowrap text-slate-300">
+                        <span>{(ch.attachments || []).length} file(s)</span>
+                        {ch.has_photo && (
+                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-950/60 border border-[#10b981]/40 text-[#10b981] text-[10px]">
+                            Photo
+                          </span>
+                        )}
+                      </td>
                       <td className="px-5 py-3.5 whitespace-nowrap">
                         <div className="flex items-center space-x-1.5">
-                          <span className="text-slate-700 select-all font-mono">
+                          <span className="text-slate-200 select-all font-mono">
                             {isRevealed ? (ch.correct_flag || 'N/A') : '••••••••••••••••••••'}
                           </span>
                           <button
                             onClick={() => toggleFlagReveal(ch.id)}
-                            className="text-slate-400 hover:text-[#006633] p-0.5"
+                            className="text-slate-400 hover:text-[#eab308] p-0.5"
                             title={isRevealed ? 'Mask Flag' : 'Reveal Flag'}
                           >
                             {isRevealed ? 'Hide' : 'Show'}
@@ -215,9 +296,9 @@ export default function ChallengeManagementPage() {
                       <td className="px-5 py-3.5 whitespace-nowrap">
                         <button
                           onClick={() => handleToggle(ch.id)}
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold border flex items-center space-x-1 ${ch.is_enabled
-                            ? 'bg-emerald-50 border-emerald-300 text-[#006633]'
-                            : 'bg-rose-50 border-rose-300 text-rose-700'
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold border ${ch.is_enabled
+                            ? 'bg-emerald-950/60 border-[#10b981]/50 text-[#10b981]'
+                            : 'bg-rose-950/60 border-rose-500/50 text-rose-300'
                             }`}
                         >
                           <span>{ch.is_enabled ? 'Active' : 'Disabled'}</span>
@@ -226,7 +307,7 @@ export default function ChallengeManagementPage() {
                       <td className="px-5 py-3.5 whitespace-nowrap">
                         <button
                           onClick={() => openSolversModal(ch)}
-                          className="text-[#006633] hover:underline flex items-center space-x-1 font-bold"
+                          className="text-[#10b981] hover:underline font-bold"
                         >
                           <span>{ch.solve_count || 0} solvers</span>
                         </button>
@@ -234,14 +315,18 @@ export default function ChallengeManagementPage() {
                       <td className="px-5 py-3.5 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end space-x-1.5">
                           <button
-                            onClick={() => setEditChallenge({ ...ch })}
-                            className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 rounded text-[11px] font-bold flex items-center space-x-1 transition-colors"
+                            onClick={() => {
+                              setEditChallenge({ ...ch });
+                              setEditFiles([]);
+                              setEditPhoto(null);
+                            }}
+                            className="px-2.5 py-1 bg-[#151b24] hover:bg-[#2a3446] border border-[#344054] text-slate-200 rounded text-[11px] font-bold transition-colors"
                           >
                             <span>Edit</span>
                           </button>
                           <button
                             onClick={() => handleDeleteChallenge(ch.id, ch.title)}
-                            className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 rounded text-[11px] font-bold flex items-center space-x-1 transition-colors"
+                            className="px-2.5 py-1 bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-rose-300 rounded text-[11px] font-bold transition-colors"
                           >
                             <span>Delete</span>
                           </button>
@@ -258,33 +343,33 @@ export default function ChallengeManagementPage() {
 
       {/* Edit Challenge Modal */}
       {editChallenge && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 font-mono text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h3 className="text-base font-bold text-slate-900 font-mono">
-                <span>Configure Challenge: {editChallenge.title}</span>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 font-mono text-xs my-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#344054]">
+              <h3 className="text-base font-bold text-slate-100 font-mono">
+                Configure Challenge: {editChallenge.title}
               </h3>
-              <button onClick={() => setEditChallenge(null)} className="text-slate-400 hover:text-slate-700">✕</button>
+              <button onClick={() => setEditChallenge(null)} className="text-slate-400 hover:text-slate-100">✕</button>
             </div>
 
             <form onSubmit={handleSaveEdit} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-medium mb-1">Challenge Title</label>
+                  <label className="block text-slate-300 font-medium mb-1">Challenge Title</label>
                   <input
                     type="text"
                     value={editChallenge.title}
                     onChange={(e) => setEditChallenge({ ...editChallenge, title: e.target.value })}
                     required
-                    className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-slate-900 focus:border-[#006633] focus:outline-none"
+                    className="w-full bg-[#151b24] border border-[#344054] rounded-lg p-2 text-slate-100 focus:border-[#10b981] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-medium mb-1">Category</label>
+                  <label className="block text-slate-300 font-medium mb-1">Category</label>
                   <select
                     value={editChallenge.category}
                     onChange={(e) => setEditChallenge({ ...editChallenge, category: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-slate-900 focus:border-[#006633] focus:outline-none"
+                    className="w-full bg-[#151b24] border border-[#344054] rounded-lg p-2 text-slate-100 focus:border-[#10b981] focus:outline-none"
                   >
                     {CATEGORIES.map(c => (
                       <option key={c} value={c}>{c}</option>
@@ -295,11 +380,11 @@ export default function ChallengeManagementPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-medium mb-1">Difficulty</label>
+                  <label className="block text-slate-300 font-medium mb-1">Difficulty</label>
                   <select
                     value={editChallenge.difficulty}
                     onChange={(e) => setEditChallenge({ ...editChallenge, difficulty: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-slate-900 focus:border-[#006633] focus:outline-none"
+                    className="w-full bg-[#151b24] border border-[#344054] rounded-lg p-2 text-slate-100 focus:border-[#10b981] focus:outline-none"
                   >
                     {DIFFICULTIES.map(d => (
                       <option key={d} value={d}>{d}</option>
@@ -307,7 +392,7 @@ export default function ChallengeManagementPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-medium mb-1">Point Value</label>
+                  <label className="block text-slate-300 font-medium mb-1">Point Value</label>
                   <input
                     type="number"
                     min="1"
@@ -315,14 +400,14 @@ export default function ChallengeManagementPage() {
                     value={editChallenge.points}
                     onChange={(e) => setEditChallenge({ ...editChallenge, points: parseInt(e.target.value) || 0 })}
                     required
-                    className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-slate-900 focus:border-[#006633] focus:outline-none"
+                    className="w-full bg-[#151b24] border border-[#344054] rounded-lg p-2 text-slate-100 focus:border-[#10b981] focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Correct Flag Input */}
-              <div className="bg-rose-50 p-3 rounded-lg border border-rose-200 space-y-1">
-                <label className="block text-rose-700 font-bold uppercase tracking-wider">
+              <div className="bg-rose-950/40 p-3 rounded-lg border border-rose-500/40 space-y-1">
+                <label className="block text-rose-300 font-bold uppercase tracking-wider">
                   Correct Flag Key (Format: HNU&#123;...&#125;)
                 </label>
                 <input
@@ -331,33 +416,100 @@ export default function ChallengeManagementPage() {
                   onChange={(e) => setEditChallenge({ ...editChallenge, correct_flag: e.target.value })}
                   required
                   placeholder="HNU{your_secret_flag}"
-                  className="w-full bg-white border border-rose-300 rounded p-2 text-slate-900 font-bold select-all focus:border-[#006633] focus:outline-none"
+                  className="w-full bg-[#151b24] border border-rose-500/40 rounded p-2 text-slate-100 font-bold select-all focus:border-[#10b981] focus:outline-none"
                 />
-                <p className="text-[10px] text-slate-500">
-                  Case-sensitive verification. Submissions matching this exact string award points.
-                </p>
               </div>
 
               <div>
-                <label className="block text-slate-700 font-medium mb-1">Target Host / Connection Info / URL</label>
+                <label className="block text-slate-300 font-medium mb-1">
+                  Launchable Target IP / Host:Port / URL (Enables Launch Button)
+                </label>
                 <input
                   type="text"
                   value={editChallenge.target_info || ''}
                   onChange={(e) => setEditChallenge({ ...editChallenge, target_info: e.target.value })}
-                  placeholder="e.g. 172.16.105.9:3000 or Target IP: 124.6.144.115"
-                  className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-slate-900 focus:border-[#006633] focus:outline-none"
+                  placeholder="e.g. 172.16.105.9:3000 or http://192.168.1.50:8080"
+                  className="w-full bg-[#151b24] border border-[#344054] rounded-lg p-2 text-slate-100 focus:border-[#10b981] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 font-medium mb-1">Description & Prompt Instructions</label>
+                <label className="block text-slate-300 font-medium mb-1">Description &amp; Prompt Instructions</label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={editChallenge.description}
                   onChange={(e) => setEditChallenge({ ...editChallenge, description: e.target.value })}
                   required
-                  className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-slate-900 focus:border-[#006633] focus:outline-none font-sans text-xs leading-relaxed"
+                  className="w-full bg-[#151b24] border border-[#344054] rounded-lg p-2 text-slate-100 focus:border-[#10b981] focus:outline-none font-sans text-xs leading-relaxed"
                 />
+              </div>
+
+              {/* Attachments Upload & Existing List */}
+              <div className="bg-[#151b24] border border-[#344054] rounded-xl p-3 space-y-2">
+                <label className="block text-[#10b981] font-bold uppercase tracking-wider text-[10px]">
+                  Attachments (Files / .ZIP)
+                </label>
+                {(editChallenge.attachments || []).length > 0 && (
+                  <div className="space-y-1.5">
+                    {editChallenge.attachments.map((att, idx) => (
+                      <div key={idx} className="flex items-center justify-between bg-[#222a38] border border-[#344054] rounded-lg px-3 py-1.5">
+                        <span className="text-slate-200 truncate">{att.filename}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteExistingAttachment(att)}
+                          className="text-rose-400 hover:text-rose-300 font-bold ml-2"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <input
+                  type="file"
+                  multiple
+                  onChange={(e) => setEditFiles(Array.from(e.target.files || []))}
+                  className="w-full text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#006633] file:text-white file:font-bold hover:file:bg-[#007a3d]"
+                />
+                {editFiles.length > 0 && (
+                  <p className="text-[11px] text-[#eab308]">
+                    Selected {editFiles.length} file(s) to upload on save: {editFiles.map(f => f.name).join(', ')}
+                  </p>
+                )}
+              </div>
+
+              {/* Optional Preview Photo */}
+              <div className="bg-[#151b24] border border-[#344054] rounded-xl p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-[#eab308] font-bold uppercase tracking-wider text-[10px]">
+                    Challenge Photo Preview (Optional)
+                  </label>
+                  {editChallenge.has_photo && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveExistingPhoto}
+                      className="text-rose-400 hover:underline text-[11px]"
+                    >
+                      Remove Existing Photo
+                    </button>
+                  )}
+                </div>
+                {editChallenge.has_photo && (
+                  <img
+                    src={api.getChallengeImageUrl(editChallenge.slug, editChallenge.image_path)}
+                    alt="Current preview"
+                    className="max-h-28 rounded border border-[#344054] object-contain"
+                  />
+                )}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={(e) => setEditPhoto(e.target.files?.[0] || null)}
+                  className="w-full text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#2a3446] file:text-slate-100 file:font-bold"
+                />
+                {editPhoto && (
+                  <p className="text-[11px] text-[#10b981]">New photo selected: {editPhoto.name}</p>
+                )}
               </div>
 
               <div className="flex items-center space-x-2 pt-1">
@@ -366,25 +518,25 @@ export default function ChallengeManagementPage() {
                   id="enabledCheck"
                   checked={editChallenge.is_enabled}
                   onChange={(e) => setEditChallenge({ ...editChallenge, is_enabled: e.target.checked })}
-                  className="rounded bg-slate-50 border-slate-300 text-[#006633] focus:ring-0"
+                  className="rounded bg-[#151b24] border-[#344054] text-[#10b981] focus:ring-0"
                 />
-                <label htmlFor="enabledCheck" className="text-slate-700 cursor-pointer">
+                <label htmlFor="enabledCheck" className="text-slate-300 cursor-pointer">
                   Challenge is active and visible to participants
                 </label>
               </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t border-slate-200">
+              <div className="flex justify-end space-x-2 pt-3 border-t border-[#344054]">
                 <button
                   type="button"
                   onClick={() => setEditChallenge(null)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded transition-colors font-medium"
+                  className="px-4 py-2 bg-[#151b24] hover:bg-[#2a3446] text-slate-200 border border-[#344054] rounded-lg transition-colors font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 bg-[#006633] hover:bg-[#004d26] text-white font-bold rounded transition-colors shadow-sm disabled:opacity-50"
+                  className="px-5 py-2 bg-[#006633] hover:bg-[#007a3d] text-white font-bold rounded-lg transition-colors shadow-sm disabled:opacity-50"
                 >
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -396,37 +548,37 @@ export default function ChallengeManagementPage() {
 
       {/* Solvers Inspection Modal */}
       {showSolversModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 font-mono text-xs">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-              <h3 className="text-sm font-bold text-slate-900 font-mono">
-                <span>Solvers for: {showSolversModal.title}</span>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 font-mono text-xs">
+            <div className="flex items-center justify-between pb-2 border-b border-[#344054]">
+              <h3 className="text-sm font-bold text-slate-100 font-mono">
+                Solvers for: {showSolversModal.title}
               </h3>
-              <button onClick={() => setShowSolversModal(null)} className="text-slate-400 hover:text-slate-700">✕</button>
+              <button onClick={() => setShowSolversModal(null)} className="text-slate-400 hover:text-slate-100">✕</button>
             </div>
 
             <div className="max-h-64 overflow-y-auto space-y-2">
               {solversLoading ? (
-                <div className="text-center py-6 text-slate-500">Loading solvers list...</div>
+                <div className="text-center py-6 text-slate-400">Loading solvers list...</div>
               ) : solversList.length === 0 ? (
-                <div className="text-center py-6 text-slate-500">No participants have solved this challenge yet.</div>
+                <div className="text-center py-6 text-slate-400">No participants have solved this challenge yet.</div>
               ) : (
                 solversList.map((s, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-2 rounded bg-slate-50 border border-slate-200">
+                  <div key={idx} className="flex items-center justify-between p-2 rounded bg-[#151b24] border border-[#344054]">
                     <div className="flex items-center space-x-2">
                       <span className="text-slate-400 font-bold">#{idx + 1}</span>
-                      <span className="text-slate-900 font-bold">{s.username}</span>
+                      <span className="text-slate-100 font-bold">{s.username}</span>
                     </div>
-                    <span className="text-slate-500 text-[10px]">{s.solved_at}</span>
+                    <span className="text-slate-400 text-[10px]">{s.solved_at}</span>
                   </div>
                 ))
               )}
             </div>
 
-            <div className="text-right pt-2 border-t border-slate-200">
+            <div className="text-right pt-2 border-t border-[#344054]">
               <button
                 onClick={() => setShowSolversModal(null)}
-                className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded transition-colors font-medium"
+                className="px-4 py-1.5 bg-[#151b24] hover:bg-[#2a3446] text-slate-200 border border-[#344054] rounded transition-colors font-medium"
               >
                 Close
               </button>
@@ -437,19 +589,21 @@ export default function ChallengeManagementPage() {
 
       {/* ═══ Create Challenge Modal ══════════════════════════════════════════ */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 font-mono text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h3 className="text-base font-bold text-slate-900 font-mono">
-                <span>Add New Challenge</span>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 font-mono text-xs my-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#344054]">
+              <h3 className="text-base font-bold text-slate-100 font-mono">
+                Add New Challenge
               </h3>
-              <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-slate-700">✕</button>
+              <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-slate-100">✕</button>
             </div>
 
             <form onSubmit={handleCreateChallenge} className="space-y-3">
-              {/* Category first */}
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1">
-                <label className="block text-[#006633] font-bold uppercase tracking-wider text-[10px]">Category (select first)</label>
+              {/* Category selection */}
+              <div className="bg-[#151b24] border border-[#344054] rounded-xl p-3 space-y-1">
+                <label className="block text-[#10b981] font-bold uppercase tracking-wider text-[10px]">
+                  Category (select first)
+                </label>
                 <div className="flex flex-wrap gap-2 pt-1">
                   {CATEGORIES.map(c => (
                     <button
@@ -457,8 +611,8 @@ export default function ChallengeManagementPage() {
                       type="button"
                       onClick={() => setNewChallenge({ ...newChallenge, category: c })}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${newChallenge.category === c
-                        ? 'bg-[#006633] border-[#006633] text-white shadow-sm'
-                        : 'bg-white border-slate-300 text-slate-700 hover:border-[#006633]'
+                        ? 'bg-[#006633] border-[#eab308] text-white shadow-sm'
+                        : 'bg-[#222a38] border-[#344054] text-slate-300 hover:border-[#10b981]'
                         }`}
                     >
                       {c}
@@ -469,71 +623,110 @@ export default function ChallengeManagementPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-medium mb-1">Challenge Title</label>
+                  <label className="block text-slate-300 font-medium mb-1">Challenge Title</label>
                   <input type="text" value={newChallenge.title}
                     onChange={(e) => setNewChallenge({ ...newChallenge, title: e.target.value })}
                     required placeholder="e.g. SQL Injection 101"
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2 text-slate-900 focus:border-[#006633] focus:outline-none" />
+                    className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2 text-slate-100 placeholder-slate-500 focus:border-[#10b981] focus:outline-none" />
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-medium mb-1">Difficulty</label>
+                  <label className="block text-slate-300 font-medium mb-1">Difficulty</label>
                   <select value={newChallenge.difficulty}
                     onChange={(e) => setNewChallenge({ ...newChallenge, difficulty: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2 text-slate-900 focus:border-[#006633] focus:outline-none">
+                    className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2 text-slate-100 focus:border-[#10b981] focus:outline-none">
                     {DIFFICULTIES.map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-slate-700 font-medium mb-1">Point Value</label>
+                <label className="block text-slate-300 font-medium mb-1">Point Value</label>
                 <input type="number" min="1" max="5000" value={newChallenge.points}
                   onChange={(e) => setNewChallenge({ ...newChallenge, points: parseInt(e.target.value) || 100 })}
                   required
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2 text-slate-900 focus:border-[#006633] focus:outline-none" />
+                  className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2 text-slate-100 focus:border-[#10b981] focus:outline-none" />
               </div>
 
               {/* Flag */}
-              <div className="bg-rose-50 p-3 rounded-xl border border-rose-200 space-y-1">
-                <label className="block text-rose-700 font-bold uppercase tracking-wider text-[10px]">
+              <div className="bg-rose-950/40 p-3 rounded-xl border border-rose-500/40 space-y-1">
+                <label className="block text-rose-300 font-bold uppercase tracking-wider text-[10px]">
                   Correct Flag (Format: HNU&#123;...&#125;)
                 </label>
                 <input type="text" value={newChallenge.correct_flag}
                   onChange={(e) => setNewChallenge({ ...newChallenge, correct_flag: e.target.value })}
                   required placeholder="HNU{your_secret_flag}"
-                  className="w-full bg-white border border-rose-300 rounded-lg p-2 text-slate-900 font-bold focus:border-[#006633] focus:outline-none" />
+                  className="w-full bg-[#151b24] border border-rose-500/40 rounded-lg p-2 text-slate-100 font-bold placeholder-slate-500 focus:border-[#10b981] focus:outline-none" />
               </div>
 
               <div>
-                <label className="block text-slate-700 font-medium mb-1">Target Host / URL / Connection Info</label>
+                <label className="block text-slate-300 font-medium mb-1">
+                  Launchable Target IP / URL / Connection Info (Optional)
+                </label>
                 <input type="text" value={newChallenge.target_info}
                   onChange={(e) => setNewChallenge({ ...newChallenge, target_info: e.target.value })}
                   placeholder="e.g. 172.16.105.9:3000"
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2 text-slate-900 focus:border-[#006633] focus:outline-none" />
+                  className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2 text-slate-100 placeholder-slate-500 focus:border-[#10b981] focus:outline-none" />
               </div>
 
               <div>
-                <label className="block text-slate-700 font-medium mb-1">Description &amp; Prompt</label>
+                <label className="block text-slate-300 font-medium mb-1">Description &amp; Prompt</label>
                 <textarea rows={3} value={newChallenge.description}
                   onChange={(e) => setNewChallenge({ ...newChallenge, description: e.target.value })}
                   required placeholder="Challenge description and instructions..."
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2 text-slate-900 focus:border-[#006633] focus:outline-none font-sans text-xs leading-relaxed" />
+                  className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2 text-slate-100 placeholder-slate-500 focus:border-[#10b981] focus:outline-none font-sans text-xs leading-relaxed" />
+              </div>
+
+              {/* Attachments Upload (Files & .ZIP) */}
+              <div className="bg-[#151b24] border border-[#344054] rounded-xl p-3 space-y-1.5">
+                <label className="block text-[#10b981] font-bold uppercase tracking-wider text-[10px]">
+                  Upload Attachments (Files / .ZIP) — Optional
+                </label>
+                <input
+                  type="file"
+                  multiple
+                  onChange={(e) => setCreateFiles(Array.from(e.target.files || []))}
+                  className="w-full text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#006633] file:text-white file:font-bold hover:file:bg-[#007a3d]"
+                />
+                {createFiles.length > 0 && (
+                  <p className="text-[11px] text-[#eab308]">
+                    {createFiles.length} file(s) ready: {createFiles.map(f => f.name).join(', ')}
+                  </p>
+                )}
+              </div>
+
+              {/* Optional Photo Upload */}
+              <div className="bg-[#151b24] border border-[#344054] rounded-xl p-3 space-y-1.5">
+                <label className="block text-[#eab308] font-bold uppercase tracking-wider text-[10px]">
+                  Upload Challenge Photo (Optional — shows participants what it looks like)
+                </label>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={(e) => setCreatePhoto(e.target.files?.[0] || null)}
+                  className="w-full text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#2a3446] file:text-slate-100 file:font-bold"
+                />
+                {createPhoto && (
+                  <div className="flex items-center justify-between text-[11px] text-[#10b981]">
+                    <span>Selected photo: {createPhoto.name}</span>
+                    <button type="button" onClick={() => setCreatePhoto(null)} className="text-rose-400 hover:underline">Clear</button>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center space-x-2">
                 <input type="checkbox" id="newEnabled" checked={newChallenge.is_enabled}
                   onChange={(e) => setNewChallenge({ ...newChallenge, is_enabled: e.target.checked })}
-                  className="rounded bg-slate-50 border-slate-300 text-[#006633] focus:ring-0" />
-                <label htmlFor="newEnabled" className="text-slate-700 cursor-pointer">Challenge is active and visible to participants immediately</label>
+                  className="rounded bg-[#151b24] border-[#344054] text-[#10b981] focus:ring-0" />
+                <label htmlFor="newEnabled" className="text-slate-300 cursor-pointer">Challenge is active and visible to participants immediately</label>
               </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t border-slate-200">
+              <div className="flex justify-end space-x-2 pt-3 border-t border-[#344054]">
                 <button type="button" onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl transition-colors font-medium">
+                  className="px-4 py-2 bg-[#151b24] hover:bg-[#2a3446] text-slate-200 border border-[#344054] rounded-xl transition-colors font-medium">
                   Cancel
                 </button>
                 <button type="submit" disabled={creating}
-                  className="px-5 py-2 bg-[#006633] hover:bg-[#004d26] text-white font-bold rounded-xl transition-colors disabled:opacity-50 flex items-center space-x-1.5 shadow-sm">
+                  className="px-5 py-2 bg-[#006633] hover:bg-[#007a3d] text-white font-bold rounded-xl transition-colors disabled:opacity-50 shadow-sm">
                   <span>{creating ? 'Creating...' : 'Create Challenge'}</span>
                 </button>
               </div>
@@ -545,4 +738,3 @@ export default function ChallengeManagementPage() {
     </div>
   );
 }
-

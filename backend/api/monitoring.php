@@ -55,6 +55,21 @@ switch ($action) {
                 WHERE created_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE) AND threat_level IN ('Medium', 'High', 'Critical')
             ")->fetchColumn();
 
+            // 9. AI Tab & Paste Detections (ChatGPT, Gemini, DeepSeek, Tab Switches)
+            $aiTabDetections = (int)$pdo->query("
+                SELECT COUNT(*) FROM security_logs
+                WHERE event_type IN ('AI_TAB_DETECTED', 'AI_PASTE_DETECTED', 'TAB_SWITCH_DETECTED')
+            ")->fetchColumn();
+
+            $aiAlertsStmt = $pdo->query("
+                SELECT id, username, ip_address, event_type, threat_level, detection_reason, created_at
+                FROM security_logs
+                WHERE event_type IN ('AI_TAB_DETECTED', 'AI_PASTE_DETECTED', 'TAB_SWITCH_DETECTED')
+                ORDER BY created_at DESC
+                LIMIT 15
+            ");
+            $aiAlerts = $aiAlertsStmt ? $aiAlertsStmt->fetchAll(PDO::FETCH_ASSOC) : [];
+
             sendJsonResponse([
                 'status' => 'success',
                 'db_connected' => true,
@@ -66,11 +81,24 @@ switch ($action) {
                     'incorrect_submissions' => $incorrectSubmissions,
                     'suspicious_ips' => $suspiciousIPs,
                     'detected_brute_force' => $detectedBruteForce,
-                    'active_suspicious_activity' => $activeSuspicious
+                    'active_suspicious_activity' => $activeSuspicious,
+                    'ai_tab_detections' => $aiTabDetections,
+                    'ai_alerts' => $aiAlerts
                 ]
             ]);
         } else {
-            // Realistic pre-database demo statistics
+            // Realistic pre-database demo statistics + live AI tab detections
+            $eventsFile = __DIR__ . '/../../storage/ai_security_events.json';
+            $aiAlerts = [];
+            if (file_exists($eventsFile)) {
+                $decoded = json_decode(file_get_contents($eventsFile), true);
+                if (is_array($decoded)) {
+                    $aiAlerts = array_values(array_filter($decoded, function ($ev) {
+                        return in_array($ev['event_type'] ?? '', ['AI_TAB_DETECTED', 'AI_PASTE_DETECTED', 'TAB_SWITCH_DETECTED']);
+                    }));
+                }
+            }
+
             sendJsonResponse([
                 'status' => 'success',
                 'db_connected' => false,
@@ -83,7 +111,9 @@ switch ($action) {
                     'incorrect_submissions' => 94,
                     'suspicious_ips' => 4,
                     'detected_brute_force' => 7,
-                    'active_suspicious_activity' => 2
+                    'active_suspicious_activity' => 2,
+                    'ai_tab_detections' => count($aiAlerts),
+                    'ai_alerts' => array_slice($aiAlerts, 0, 15)
                 ]
             ]);
         }

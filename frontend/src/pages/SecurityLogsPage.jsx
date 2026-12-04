@@ -17,7 +17,10 @@ const EVENT_TYPES = [
   'AUTH_FAILED',
   'AUTH_SUCCESS',
   'ADMIN_ACTION',
-  'SCREENSHOT_DETECTED'
+  'SCREENSHOT_DETECTED',
+  'AI_TAB_DETECTED',
+  'TAB_SWITCH_DETECTED',
+  'AI_PASTE_DETECTED'
 ];
 
 const THREAT_LEVELS = ['ALL', 'Low', 'Medium', 'High', 'Critical'];
@@ -89,17 +92,14 @@ export default function SecurityLogsPage() {
     <div className="space-y-6">
       
       {/* Header */}
-      <div className="bg-[#1a2234] border border-[#26334a] rounded-2xl p-6 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center space-x-3">
-          <div className="p-3 bg-purple-950/80 border border-purple-800/80 rounded-xl text-purple-400 shadow-lg shadow-purple-950/50">
-            <FileText className="w-6 h-6" />
-          </div>
+      <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-6 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden">
+        <div className="flex items-center space-x-3 pt-1">
           <div>
-            <h1 className="text-2xl font-black text-white tracking-tight font-mono">
+            <h1 className="text-2xl font-black text-slate-100 tracking-tight font-mono">
               SOC Security Incident & Audit Logs
             </h1>
-            <p className="text-xs text-gray-400 font-mono">
-              Comprehensive telemetry for flag attempts, brute-force anomalies, and firewall interventions.
+            <p className="text-xs text-slate-400 font-mono">
+              Comprehensive telemetry for flag attempts, AI tab detections, brute-force anomalies, and firewall interventions.
             </p>
           </div>
         </div>
@@ -107,7 +107,7 @@ export default function SecurityLogsPage() {
         <button
           onClick={loadLogs}
           disabled={loading}
-          className="px-3.5 py-2 bg-[#121722] hover:bg-[#202b3d] border border-[#26334a] text-gray-300 rounded-xl text-xs font-mono flex items-center space-x-1.5 transition"
+          className="px-3.5 py-2 bg-[#151b24] hover:bg-[#2a3446] border border-[#344054] text-slate-200 rounded-xl text-xs font-mono flex items-center space-x-1.5 transition"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh Logs</span>
@@ -115,11 +115,11 @@ export default function SecurityLogsPage() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-[#1a2234] border border-[#26334a] rounded-2xl p-5 shadow-lg space-y-3 font-mono text-xs">
+      <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-5 shadow-lg space-y-3 font-mono text-xs">
         
         <form onSubmit={handleSearchSubmit} className="flex flex-col md:flex-row gap-3 items-center justify-between">
           <div className="relative w-full md:w-96">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
               <Search className="w-3.5 h-3.5 text-[#10B981]" />
             </div>
             <input
@@ -127,7 +127,7 @@ export default function SecurityLogsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search user, IP, challenge, or reason..."
-              className="w-full bg-[#121722] border border-[#26334a] rounded-xl pl-8 pr-3 py-2 text-white placeholder-gray-500 focus:border-[#10B981] transition"
+              className="w-full bg-[#151b24] border border-[#344054] rounded-xl pl-8 pr-3 py-2 text-slate-100 placeholder-slate-500 focus:border-[#10B981] focus:outline-none transition"
             />
           </div>
 
@@ -136,7 +136,7 @@ export default function SecurityLogsPage() {
             <select
               value={eventType}
               onChange={(e) => { setEventType(e.target.value); setPage(1); }}
-              className="bg-[#121722] border border-[#26334a] rounded-xl px-2.5 py-2 text-gray-300 focus:border-[#10B981] text-xs"
+              className="bg-[#151b24] border border-[#344054] rounded-xl px-2.5 py-2 text-slate-200 focus:border-[#10B981] text-xs"
             >
               {EVENT_TYPES.map(t => (
                 <option key={t} value={t}>Event: {t}</option>
@@ -147,7 +147,7 @@ export default function SecurityLogsPage() {
             <select
               value={threatLevel}
               onChange={(e) => { setThreatLevel(e.target.value); setPage(1); }}
-              className="bg-[#121722] border border-[#26334a] rounded-xl px-2.5 py-2 text-gray-300 focus:border-[#10B981] text-xs"
+              className="bg-[#151b24] border border-[#344054] rounded-xl px-2.5 py-2 text-slate-200 focus:border-[#10B981] text-xs"
             >
               {THREAT_LEVELS.map(l => (
                 <option key={l} value={l}>Threat: {l}</option>
@@ -159,20 +159,20 @@ export default function SecurityLogsPage() {
               type="date"
               value={startDate}
               onChange={(e) => { setStartDate(e.target.value); setPage(1); }}
-              className="bg-[#080D18] border border-gray-700 rounded-lg px-2 py-1.5 text-gray-300 focus:border-cyan-400 text-xs"
+              className="bg-[#151b24] border border-[#344054] rounded-lg px-2 py-1.5 text-slate-200 focus:border-[#10b981] text-xs"
               title="Start Date"
             />
             <input
               type="date"
               value={endDate}
               onChange={(e) => { setEndDate(e.target.value); setPage(1); }}
-              className="bg-[#080D18] border border-gray-700 rounded-lg px-2 py-1.5 text-gray-300 focus:border-cyan-400 text-xs"
+              className="bg-[#151b24] border border-[#344054] rounded-lg px-2 py-1.5 text-slate-200 focus:border-[#10b981] text-xs"
               title="End Date"
             />
 
             <button
               type="submit"
-              className="px-3 py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-lg transition"
+              className="px-3 py-2 bg-[#006633] hover:bg-[#007a3d] text-white font-bold rounded-lg transition"
             >
               Filter
             </button>
@@ -182,10 +182,10 @@ export default function SecurityLogsPage() {
       </div>
 
       {/* Logs Table */}
-      <div className="bg-[#111827] border border-[#1E293B] rounded-2xl overflow-hidden shadow-sm">
+      <div className="bg-[#222a38] border border-[#344054] rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-[#0B1120] text-gray-400 border-b border-gray-800 uppercase tracking-wider text-[11px]">
+            <thead className="bg-[#151b24] text-slate-400 border-b border-[#344054] uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="px-4 py-3.5">Timestamp</th>
                 <th className="px-4 py-3.5">Participant</th>

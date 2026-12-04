@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS `challenges` (
   `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   `slug` VARCHAR(100) NOT NULL UNIQUE,
   `title` VARCHAR(255) NOT NULL,
-  `category` ENUM('Web', 'OSINT', 'Network', 'Forensics', 'Steganography', 'Miscellaneous') NOT NULL,
+  `category` VARCHAR(100) NOT NULL DEFAULT 'Miscellaneous',
   `difficulty` ENUM('Easy', 'Medium', 'Hard') NOT NULL DEFAULT 'Medium',
   `points` INT UNSIGNED NOT NULL DEFAULT 100,
   `description` TEXT NOT NULL,
@@ -185,7 +185,10 @@ CREATE TABLE IF NOT EXISTS `security_logs` (
     'AUTH_FAILED', 
     'AUTH_SUCCESS', 
     'ADMIN_ACTION',
-    'SCREENSHOT_DETECTED'
+    'SCREENSHOT_DETECTED',
+    'AI_TAB_DETECTED',
+    'TAB_SWITCH_DETECTED',
+    'AI_PASTE_DETECTED'
   ) NOT NULL,
   `result` ENUM('CORRECT', 'INCORRECT', 'BLOCKED', 'TRIGGERED', 'INFO') NOT NULL,
   `threat_level` ENUM('Low', 'Medium', 'High', 'Critical') NOT NULL DEFAULT 'Low',

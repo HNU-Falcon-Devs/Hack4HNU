@@ -4,29 +4,29 @@
 
 @layer base {
   body {
-    background-color: #ffffff;
-    color: #0f172a;
+    background-color: #181e29;
+    color: #f1f5f9;
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 }
 
-/* Custom HNU sleek scrollbar */
+/* Custom sleek dark scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f8fafc;
+  background: #151b24;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #334155;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #006633;
+  background: #10b981;
 }
 
-/* HNU Dual Stripe (Green & Yellow) as seen on official site */
+/* HNU Dual Stripe (Green & Yellow) */
 .hnu-navbar-edge {
   width: 100%;
 }
@@ -39,18 +39,33 @@
   background-color: #eab308;
 }
 
-/* Clean HNU Card with Green & Yellow Hover Border (No Glow, No Zoom) */
-.hnu-clean-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 1rem;
-  transition: border-color 0.15s ease-in-out;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+/* CTFd-style Challenge Button with Blur + Green & Yellow Hover Glow */
+.ctfd-challenge-btn {
+  background-color: rgba(34, 42, 56, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid #344054;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
-.hnu-clean-card:hover {
-  border-color: #006633;
-  box-shadow: 0 2px 6px -1px rgba(0, 102, 51, 0.12);
+.ctfd-challenge-btn:hover {
+  background-color: rgba(39, 49, 66, 0.85);
+  border-color: #eab308;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.55), 0 0 24px rgba(234, 179, 8, 0.4);
+}
+
+.ctfd-challenge-btn-solved {
+  background-color: rgba(0, 102, 51, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid #10b981;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.ctfd-challenge-btn-solved:hover {
+  background-color: rgba(0, 102, 51, 0.48);
+  border-color: #eab308;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.65), 0 0 24px rgba(234, 179, 8, 0.45);
 }
 
 /* Buttons */
@@ -62,7 +77,7 @@
   transition: background-color 0.15s ease-in-out;
 }
 .hnu-btn-primary:hover {
-  background-color: #004d26;
+  background-color: #007a3d;
 }
 
 .hnu-btn-gold {
@@ -74,4 +89,10 @@
 }
 .hnu-btn-gold:hover {
   background-color: #ca8a04;
+}
+
+/* Glowing green Hack4HNU Logo */
+.hack4hnu-logo {
+  color: #22c55e;
+  text-shadow: 0 0 10px rgba(34, 197, 94, 0.8), 0 0 22px rgba(16, 185, 129, 0.5);
 }

@@ -61,11 +61,11 @@ export default function AnnouncementsPage({ user, isAdmin }) {
 
   const getCategoryColor = (cat) => {
     switch (cat) {
-      case 'Competition': return 'bg-emerald-50 border-emerald-300 text-[#006633]';
-      case 'Challenge Release': return 'bg-amber-50 border-amber-300 text-amber-700';
+      case 'Competition': return 'bg-emerald-950/60 border-[#10b981]/50 text-[#10b981]';
+      case 'Challenge Release': return 'bg-amber-50 border-amber-300 text-amber-300';
       case 'Rules & Reminders': return 'bg-blue-50 border-blue-300 text-blue-700';
-      case 'Maintenance': return 'bg-rose-50 border-rose-300 text-rose-700';
-      default: return 'bg-emerald-50 border-emerald-300 text-[#006633]';
+      case 'Maintenance': return 'bg-rose-950/60 border-rose-500/50 text-rose-300';
+      default: return 'bg-emerald-950/60 border-[#10b981]/50 text-[#10b981]';
     }
   };
 
@@ -73,12 +73,10 @@ export default function AnnouncementsPage({ user, isAdmin }) {
     <div className="space-y-6 max-w-4xl mx-auto">
 
       {/* Header */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm flex items-center justify-between relative overflow-hidden">
-        <div className="absolute top-0 left-0 right-0 h-1 bg-[#006633]" />
-        <div className="absolute top-1 left-0 right-0 h-0.5 bg-[#eab308]" />
+      <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-6 sm:p-8 shadow-sm flex items-center justify-between relative overflow-hidden">
 
         <div className="space-y-1 pt-1">
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-black text-slate-100 tracking-tight">
             Notices & Bulletins
           </h1>
         </div>
@@ -95,29 +93,29 @@ export default function AnnouncementsPage({ user, isAdmin }) {
 
       {/* Admin Publish Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-            <h3 className="text-lg font-bold text-slate-900">Publish Competition Notice</h3>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+            <h3 className="text-lg font-bold text-slate-100">Publish Competition Notice</h3>
 
             <form onSubmit={handleCreate} className="space-y-3 font-sans text-xs">
               <div>
-                <label className="block text-slate-700 font-medium mb-1">Headline Title</label>
+                <label className="block text-slate-300 font-medium mb-1">Headline Title</label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Challenge Hint Released"
                   required
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 focus:border-[#006633] focus:outline-none"
+                  className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2.5 text-slate-100 focus:border-[#006633] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 font-medium mb-1">Category</label>
+                <label className="block text-slate-300 font-medium mb-1">Category</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 focus:border-[#006633] focus:outline-none"
+                  className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2.5 text-slate-100 focus:border-[#006633] focus:outline-none"
                 >
                   {CATEGORIES.map(c => (
                     <option key={c} value={c}>{c}</option>
@@ -126,14 +124,14 @@ export default function AnnouncementsPage({ user, isAdmin }) {
               </div>
 
               <div>
-                <label className="block text-slate-700 font-medium mb-1">Message Content</label>
+                <label className="block text-slate-300 font-medium mb-1">Message Content</label>
                 <textarea
                   rows={4}
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Detailed announcement content..."
                   required
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 focus:border-[#006633] focus:outline-none font-sans text-sm"
+                  className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2.5 text-slate-100 focus:border-[#006633] focus:outline-none font-sans text-sm"
                 />
               </div>
 
@@ -143,16 +141,16 @@ export default function AnnouncementsPage({ user, isAdmin }) {
                   id="pin"
                   checked={isPinned}
                   onChange={(e) => setIsPinned(e.target.checked)}
-                  className="rounded bg-slate-50 border-slate-300 text-[#006633] focus:ring-0"
+                  className="rounded bg-[#1c2330] border-[#344054] text-[#10b981] focus:ring-0"
                 />
-                <label htmlFor="pin" className="text-slate-700 cursor-pointer">Pin to top of participant dashboards</label>
+                <label htmlFor="pin" className="text-slate-300 cursor-pointer">Pin to top of participant dashboards</label>
               </div>
 
               <div className="flex justify-end space-x-2 pt-3">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl transition-colors font-medium"
+                  className="px-4 py-2 bg-[#151b24] hover:bg-[#2a3446] text-slate-200 border border-[#344054] rounded-xl transition-colors font-medium"
                 >
                   Cancel
                 </button>
@@ -172,20 +170,20 @@ export default function AnnouncementsPage({ user, isAdmin }) {
       {/* Announcements List */}
       <div className="space-y-4">
         {loading ? (
-          <div className="text-center py-12 text-slate-500 font-mono text-sm">
+          <div className="text-center py-12 text-slate-400 font-mono text-sm">
             Loading announcements...
           </div>
         ) : announcements.length === 0 ? (
-          <div className="text-center py-12 bg-white border border-slate-200 rounded-2xl p-6 text-slate-500 font-mono text-sm shadow-sm">
+          <div className="text-center py-12 bg-[#222a38] border border-[#344054] rounded-2xl p-6 text-slate-400 font-mono text-sm shadow-sm">
             No announcements published yet.
           </div>
         ) : (
           announcements.map((ann) => (
             <div
               key={ann.id}
-              className={`bg-white border rounded-2xl p-5 shadow-sm space-y-3 transition-colors ${ann.is_pinned
-                ? 'border-[#006633] bg-emerald-50/20'
-                : 'border-slate-200 hover:border-[#006633]'
+              className={`bg-[#222a38] border border-[#344054] rounded-2xl p-5 shadow-sm space-y-3 transition-colors ${ann.is_pinned
+                ? 'border-[#006633] bg-emerald-950/50/20'
+                : 'border-[#344054] hover:border-[#006633]'
                 }`}
             >
               <div className="flex items-center justify-between">
@@ -200,12 +198,12 @@ export default function AnnouncementsPage({ user, isAdmin }) {
                   )}
                 </div>
 
-                <div className="flex items-center space-x-3 text-xs font-mono text-slate-500">
+                <div className="flex items-center space-x-3 text-xs font-mono text-slate-400">
                   <span>{ann.created_at}</span>
                   {isAdmin && (
                     <button
                       onClick={() => handleDelete(ann.id)}
-                      className="text-rose-600 hover:text-rose-800 px-2 py-0.5 hover:bg-rose-50 rounded-lg transition-colors text-xs font-bold"
+                      className="text-rose-400 hover:text-rose-800 px-2 py-0.5 hover:bg-rose-50 rounded-lg transition-colors text-xs font-bold"
                       title="Delete Announcement"
                     >
                       Delete
@@ -214,12 +212,12 @@ export default function AnnouncementsPage({ user, isAdmin }) {
                 </div>
               </div>
 
-              <h2 className="text-base font-bold text-slate-900 tracking-wide">{ann.title}</h2>
-              <div className="text-sm text-slate-700 leading-relaxed font-sans whitespace-pre-line">
+              <h2 className="text-base font-bold text-slate-100 tracking-wide">{ann.title}</h2>
+              <div className="text-sm text-slate-300 leading-relaxed font-sans whitespace-pre-line">
                 {ann.content}
               </div>
 
-              <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-100">
+              <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-[#344054]/60">
                 {ann.created_at}
               </div>
             </div>

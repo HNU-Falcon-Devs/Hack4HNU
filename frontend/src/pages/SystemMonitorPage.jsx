@@ -20,7 +20,8 @@ const TABS = [
 ];
 
 const EVENT_TYPES = [
-  'ALL', 'FLAG_ATTEMPT_FAILED', 'FLAG_ATTEMPT_SUCCESS',
+  'ALL', 'AI_TAB_DETECTED', 'AI_PASTE_DETECTED', 'TAB_SWITCH_DETECTED', 'SCREENSHOT_DETECTED',
+  'FLAG_ATTEMPT_FAILED', 'FLAG_ATTEMPT_SUCCESS',
   'BRUTE_FORCE_SUSPICIOUS', 'BRUTE_FORCE_HIGH_RISK', 'BRUTE_FORCE_CRITICAL',
   'RATE_LIMITED', 'IP_BLOCKED_ACCESS', 'AUTH_FAILED', 'AUTH_SUCCESS', 'ADMIN_ACTION'
 ];
@@ -171,62 +172,62 @@ export default function SystemMonitorPage() {
   // ── Helpers ───────────────────────────────────────────────────────────────
   const getThreatBadge = (level) => {
     switch (level) {
-      case 'Critical': return 'bg-rose-50 text-rose-700 border-rose-300 font-bold';
-      case 'High': return 'bg-orange-50 text-orange-700 border-orange-300 font-bold';
-      case 'Medium': return 'bg-amber-50 text-amber-700 border-amber-300';
-      default: return 'bg-slate-100 text-slate-700 border-slate-200';
+      case 'Critical': return 'bg-rose-950/60 text-rose-300 border-rose-500/50 font-bold';
+      case 'High': return 'bg-orange-950/50 text-orange-300 border-orange-500/40 font-bold';
+      case 'Medium': return 'bg-amber-950/50 text-amber-300 border-amber-500/40';
+      default: return 'bg-[#151b24] text-slate-300 border-[#344054]';
     }
   };
 
   const getStatusBadge = (status) => {
     switch (status) {
-      case 'blocked': return 'bg-rose-50 text-rose-700 border-rose-300 font-bold';
-      case 'rate_limited': return 'bg-amber-50 text-amber-700 border-amber-300 font-bold';
-      case 'suspicious': return 'bg-orange-50 text-orange-700 border-orange-300 font-bold';
-      case 'whitelisted': return 'bg-emerald-50 text-[#006633] border-emerald-300 font-bold';
-      default: return 'bg-slate-100 text-slate-700 border-slate-200';
+      case 'blocked': return 'bg-rose-950/60 text-rose-300 border-rose-500/50 font-bold';
+      case 'rate_limited': return 'bg-amber-950/50 text-amber-300 border-amber-500/40 font-bold';
+      case 'suspicious': return 'bg-orange-950/50 text-orange-300 border-orange-500/40 font-bold';
+      case 'whitelisted': return 'bg-emerald-950/50 text-[#10b981] border-emerald-300 font-bold';
+      default: return 'bg-[#151b24] text-slate-300 border-[#344054]';
     }
   };
 
   const getLogEventColor = (et) => {
     if (!et) return 'text-slate-400';
-    if (et.includes('SUCCESS')) return 'text-[#006633]';
-    if (et.includes('FAILED') || et.includes('HIGH_RISK') || et.includes('CRITICAL') || et.includes('BLOCKED')) return 'text-rose-600';
-    if (et.includes('SUSPICIOUS') || et.includes('RATE_LIMITED')) return 'text-amber-600';
+    if (et.includes('AI_TAB') || et.includes('AI_PASTE')) return 'text-rose-400 font-bold';
+    if (et.includes('TAB_SWITCH') || et.includes('SCREENSHOT')) return 'text-amber-400 font-bold';
+    if (et.includes('SUCCESS')) return 'text-[#10b981]';
+    if (et.includes('FAILED') || et.includes('HIGH_RISK') || et.includes('CRITICAL') || et.includes('BLOCKED')) return 'text-rose-400';
+    if (et.includes('SUSPICIOUS') || et.includes('RATE_LIMITED')) return 'text-amber-400';
     if (et.includes('AUTH')) return 'text-blue-600';
     if (et.includes('ADMIN')) return 'text-purple-600';
-    return 'text-slate-700';
+    return 'text-slate-300';
   };
 
   return (
     <div className="space-y-6">
 
       {/* Header */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden">
-        <div className="absolute top-0 left-0 right-0 h-1 bg-[#006633]" />
-        <div className="absolute top-1 left-0 right-0 h-0.5 bg-[#eab308]" />
+      <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden">
 
         <div className="pt-1">
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight font-mono">System Monitor</h1>
-          <p className="text-xs text-slate-500 font-mono">Real-time telemetry, brute-force monitoring, and IP filtering</p>
+          <h1 className="text-2xl font-black text-slate-100 tracking-tight font-mono">System Monitor</h1>
+          <p className="text-xs text-slate-400 font-mono">Real-time telemetry, brute-force monitoring, and IP filtering</p>
         </div>
         <button
           onClick={() => { if (activeTab === 'overview') loadOverview(); else if (activeTab === 'attacks') loadAttacks(); else if (activeTab === 'ip') loadIps(); else loadLogs(); }}
-          className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 rounded-xl text-xs font-mono flex items-center space-x-1.5 transition-colors"
+          className="px-3.5 py-2 bg-[#151b24] hover:bg-[#2a3446] border border-[#344054] text-slate-200 rounded-xl text-xs font-mono flex items-center space-x-1.5 transition-colors"
         >
           <span>Refresh</span>
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center space-x-1 bg-slate-100 border border-slate-200 rounded-xl p-1">
+      <div className="flex items-center space-x-1 bg-[#151b24] border border-[#344054] rounded-xl p-1">
         {TABS.map(({ id, label }) => (
           <button
             key={id}
             onClick={() => setActiveTab(id)}
             className={`flex items-center space-x-2 px-4 py-2 rounded-lg text-xs font-semibold transition-colors flex-1 justify-center ${activeTab === id
-                ? 'bg-white border border-slate-200 text-[#006633] shadow-sm font-bold'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#222a38] border border-[#344054] text-[#10b981] shadow-sm font-bold'
+                : 'text-slate-400 hover:text-slate-100'
               }`}
           >
             <span>{label}</span>
@@ -238,30 +239,90 @@ export default function SystemMonitorPage() {
       {activeTab === 'overview' && (
         <div className="space-y-6">
           {/* Stat cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 font-mono">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-3 font-mono">
             {[
-              { label: 'Competitors', value: stats?.total_participants ?? 0, color: 'text-slate-900' },
-              { label: 'Active (24h)', value: stats?.active_participants ?? 0, color: 'text-[#006633]' },
-              { label: 'Total Guesses', value: stats?.total_submissions ?? 0, color: 'text-slate-900' },
-              { label: 'Correct Flags', value: stats?.correct_submissions ?? 0, color: 'text-[#006633]' },
-              { label: 'Incorrect', value: stats?.incorrect_submissions ?? 0, color: 'text-rose-600' },
-              { label: 'Flagged IPs', value: stats?.suspicious_ips ?? 0, color: 'text-amber-600' },
-              { label: 'Brute Detected', value: stats?.detected_brute_force ?? 0, color: 'text-rose-600' },
-              { label: 'Active Alerts', value: stats?.active_suspicious_activity ?? 0, color: 'text-rose-600' },
+              { label: 'Competitors', value: stats?.total_participants ?? 0, color: 'text-slate-100' },
+              { label: 'Active (24h)', value: stats?.active_participants ?? 0, color: 'text-[#10b981]' },
+              { label: 'Total Guesses', value: stats?.total_submissions ?? 0, color: 'text-slate-100' },
+              { label: 'Correct Flags', value: stats?.correct_submissions ?? 0, color: 'text-[#10b981]' },
+              { label: 'Incorrect', value: stats?.incorrect_submissions ?? 0, color: 'text-rose-400' },
+              { label: 'Flagged IPs', value: stats?.suspicious_ips ?? 0, color: 'text-amber-400' },
+              { label: 'Brute Detected', value: stats?.detected_brute_force ?? 0, color: 'text-rose-400' },
+              { label: 'Active Alerts', value: stats?.active_suspicious_activity ?? 0, color: 'text-rose-400' },
+              { label: 'AI Detections', value: stats?.ai_tab_detections ?? 0, color: 'text-[#eab308]' },
             ].map(({ label, value, color }) => (
-              <div key={label} className="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
-                <div className="text-[10px] uppercase text-slate-500 truncate">{label}</div>
+              <div key={label} className="bg-[#222a38] border border-[#344054] rounded-xl p-3 shadow-sm">
+                <div className="text-[10px] uppercase text-slate-400 truncate">{label}</div>
                 <div className={`text-xl font-bold mt-1 ${color}`}>{value}</div>
               </div>
             ))}
           </div>
 
+          {/* AI Tab & Proctoring Detections (ChatGPT, Gemini, DeepSeek, Tab Switches) */}
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl overflow-hidden shadow-sm">
+            <div className="px-5 py-3.5 bg-[#1c2330] border-b border-[#344054] flex items-center justify-between">
+              <div>
+                <h2 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider">
+                  AI Tab &amp; Proctoring Detections (ChatGPT / Gemini / DeepSeek)
+                </h2>
+                <p className="text-[11px] font-mono text-slate-400 mt-0.5">
+                  Silent participant monitoring — visible to administrators only
+                </p>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[#151b24] border border-[#344054] text-[#eab308]">
+                {(stats?.ai_alerts || []).length} recent
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs font-mono">
+                <thead className="bg-[#151b24] text-slate-400 border-b border-[#344054] uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th className="px-4 py-3">Time</th>
+                    <th className="px-4 py-3">Participant</th>
+                    <th className="px-4 py-3">Source IP</th>
+                    <th className="px-4 py-3">Event</th>
+                    <th className="px-4 py-3">Threat</th>
+                    <th className="px-4 py-3">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#344054]/60">
+                  {!stats?.ai_alerts || stats.ai_alerts.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" className="px-4 py-8 text-center text-slate-400">
+                        No AI tab or external paste detections recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    stats.ai_alerts.map((al, idx) => (
+                      <tr key={al.id || idx} className="hover:bg-[#293244]/50 transition-colors">
+                        <td className="px-4 py-3 text-slate-400 whitespace-nowrap text-[11px]">{al.created_at}</td>
+                        <td className="px-4 py-3 text-slate-100 font-bold whitespace-nowrap">{al.username || 'Unknown'}</td>
+                        <td className="px-4 py-3 text-[#10b981] font-bold whitespace-nowrap">{al.ip_address}</td>
+                        <td className={`px-4 py-3 whitespace-nowrap text-[11px] ${getLogEventColor(al.event_type)}`}>
+                          {(al.event_type || '').replace(/_/g, ' ')}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <span className={`px-2 py-0.5 rounded text-[10px] uppercase border ${getThreatBadge(al.threat_level)}`}>
+                            {al.threat_level}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-slate-300 max-w-md truncate" title={al.detection_reason}>
+                          {al.detection_reason}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           {/* Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Pie */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h2 className="text-xs font-bold font-mono text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+            <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-5 shadow-sm space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[#344054]/60">
+                <h2 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider flex items-center space-x-2">
                   <span>Flag Accuracy</span>
                 </h2>
                 <span className="text-[11px] text-slate-400 font-mono">Cumulative</span>
@@ -273,7 +334,7 @@ export default function SystemMonitorPage() {
                       <Pie data={charts.success_vs_failed} cx="50%" cy="50%" innerRadius={60} outerRadius={85} paddingAngle={5} dataKey="value">
                         {charts.success_vs_failed.map((e, i) => <Cell key={i} fill={e.fill || COLORS[i % COLORS.length]} />)}
                       </Pie>
-                      <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '12px', fontSize: '12px', fontFamily: 'monospace', color: '#0f172a' }} />
+                      <Tooltip contentStyle={{ backgroundColor: '#151b24', borderColor: '#344054', borderRadius: '12px', fontSize: '12px', fontFamily: 'monospace', color: '#f1f5f9' }} />
                       <Legend wrapperStyle={{ fontSize: '12px', fontFamily: 'monospace' }} />
                     </PieChart>
                   </ResponsiveContainer>
@@ -282,9 +343,9 @@ export default function SystemMonitorPage() {
             </div>
 
             {/* Area */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h2 className="text-xs font-bold font-mono text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+            <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-5 shadow-sm space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[#344054]/60">
+                <h2 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider flex items-center space-x-2">
                   <span>Submission Volume</span>
                 </h2>
                 <span className="text-[11px] text-slate-400 font-mono">Hourly</span>
@@ -305,7 +366,7 @@ export default function SystemMonitorPage() {
                       </defs>
                       <XAxis dataKey="hour_label" stroke="#94a3b8" fontSize={11} fontFamily="monospace" />
                       <YAxis stroke="#94a3b8" fontSize={11} fontFamily="monospace" />
-                      <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '12px', fontSize: '12px', fontFamily: 'monospace', color: '#0f172a' }} />
+                      <Tooltip contentStyle={{ backgroundColor: '#151b24', borderColor: '#344054', borderRadius: '12px', fontSize: '12px', fontFamily: 'monospace', color: '#f1f5f9' }} />
                       <Area type="monotone" dataKey="total" name="Total" stroke="#006633" fillOpacity={1} fill="url(#cTotal)" />
                       <Area type="monotone" dataKey="incorrect" name="Incorrect" stroke="#ef4444" fillOpacity={1} fill="url(#cFailed)" />
                     </AreaChart>
@@ -315,12 +376,12 @@ export default function SystemMonitorPage() {
             </div>
 
             {/* Top Suspicious IPs */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h2 className="text-xs font-bold font-mono text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+            <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-5 shadow-sm space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[#344054]/60">
+                <h2 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider flex items-center space-x-2">
                   <span>Top Suspicious IPs</span>
                 </h2>
-                <span className="text-[11px] text-rose-600 font-mono font-bold">High Risk</span>
+                <span className="text-[11px] text-rose-400 font-mono font-bold">High Risk</span>
               </div>
               <div className="h-64">
                 {charts?.top_suspicious_ips ? (
@@ -328,7 +389,7 @@ export default function SystemMonitorPage() {
                     <BarChart data={charts.top_suspicious_ips} layout="vertical">
                       <XAxis type="number" stroke="#94a3b8" fontSize={11} fontFamily="monospace" />
                       <YAxis type="category" dataKey="ip_address" stroke="#94a3b8" fontSize={11} fontFamily="monospace" width={110} />
-                      <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '12px', fontSize: '12px', fontFamily: 'monospace', color: '#0f172a' }} />
+                      <Tooltip contentStyle={{ backgroundColor: '#151b24', borderColor: '#344054', borderRadius: '12px', fontSize: '12px', fontFamily: 'monospace', color: '#f1f5f9' }} />
                       <Bar dataKey="failed_attempts" name="Failed" fill="#ef4444" radius={[0, 4, 4, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -337,9 +398,9 @@ export default function SystemMonitorPage() {
             </div>
 
             {/* Most Active Participants */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h2 className="text-xs font-bold font-mono text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+            <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-5 shadow-sm space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[#344054]/60">
+                <h2 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider flex items-center space-x-2">
                   <span>Most Active Participants</span>
                 </h2>
                 <span className="text-[11px] text-slate-400 font-mono">By Submissions</span>
@@ -350,7 +411,7 @@ export default function SystemMonitorPage() {
                     <BarChart data={charts.most_active_participants}>
                       <XAxis dataKey="username" stroke="#94a3b8" fontSize={11} fontFamily="monospace" />
                       <YAxis stroke="#94a3b8" fontSize={11} fontFamily="monospace" />
-                      <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '12px', fontSize: '12px', fontFamily: 'monospace', color: '#0f172a' }} />
+                      <Tooltip contentStyle={{ backgroundColor: '#151b24', borderColor: '#344054', borderRadius: '12px', fontSize: '12px', fontFamily: 'monospace', color: '#f1f5f9' }} />
                       <Bar dataKey="submissions_count" name="Submissions" fill="#eab308" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -365,46 +426,46 @@ export default function SystemMonitorPage() {
       {activeTab === 'attacks' && (
         <div className="space-y-6">
           {/* Thresholds */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-5 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#344054]/60">
               <div className="flex items-center space-x-2">
-                <h2 className="text-xs font-bold font-mono text-slate-900 uppercase tracking-wider">Brute-Force Detection Thresholds</h2>
+                <h2 className="text-xs font-bold font-mono text-slate-100 uppercase tracking-wider">Brute-Force Detection Thresholds</h2>
               </div>
             </div>
             <form onSubmit={handleSaveThresholds} className="space-y-4 font-mono text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 {[
-                  { key: 'threshold_1min_suspicious', label: 'Burst (1 min)', note: 'Escalates to Suspicious', noteColor: 'text-amber-600' },
+                  { key: 'threshold_1min_suspicious', label: 'Burst (1 min)', note: 'Escalates to Suspicious', noteColor: 'text-amber-400' },
                   { key: 'threshold_5min_highrisk', label: 'Sustained (5 min)', note: 'Escalates to High Risk', noteColor: 'text-orange-600' },
-                  { key: 'threshold_10min_critical', label: 'Critical (10 min)', note: 'Triggers Rate-Limit', noteColor: 'text-rose-600' },
+                  { key: 'threshold_10min_critical', label: 'Critical (10 min)', note: 'Triggers Rate-Limit', noteColor: 'text-rose-400' },
                 ].map(({ key, label, note, noteColor }) => (
-                  <div key={key} className="bg-slate-50 p-3 rounded-xl border border-slate-200">
-                    <label className="block text-slate-600 mb-1">{label}</label>
+                  <div key={key} className="bg-[#1c2330] p-3 rounded-xl border border-[#344054]">
+                    <label className="block text-slate-400 mb-1">{label}</label>
                     <div className="flex items-center space-x-2">
                       <input
                         type="number" min="1" max="500"
                         value={thresholds[key]}
                         onChange={(e) => setThresholds({ ...thresholds, [key]: parseInt(e.target.value) || 1 })}
-                        className="w-full bg-white border border-slate-300 rounded-lg p-1.5 text-slate-900 font-bold text-center focus:border-[#006633] focus:outline-none"
+                        className="w-full bg-[#222a38] border border-[#344054] rounded-lg p-1.5 text-slate-100 font-bold text-center focus:border-[#006633] focus:outline-none"
                       />
-                      <span className="text-slate-500 shrink-0">fails</span>
+                      <span className="text-slate-400 shrink-0">fails</span>
                     </div>
                     <p className={`text-[10px] mt-1 ${noteColor}`}>{note}</p>
                   </div>
                 ))}
-                <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-col justify-between">
-                  <label className="block text-slate-600 mb-1">Backend Enforcement</label>
+                <div className="bg-[#1c2330] p-3 rounded-xl border border-[#344054] flex flex-col justify-between">
+                  <label className="block text-slate-400 mb-1">Backend Enforcement</label>
                   <label className="flex items-center space-x-2 cursor-pointer mt-1">
                     <input type="checkbox" checked={thresholds.enforce_ip_blocking == 1}
                       onChange={(e) => setThresholds({ ...thresholds, enforce_ip_blocking: e.target.checked ? 1 : 0 })}
-                      className="rounded bg-white border-slate-300 text-[#006633] focus:ring-0" />
-                    <span className="text-slate-900 text-xs font-semibold">Active Firewall</span>
+                      className="rounded bg-[#222a38] border-[#344054] text-[#10b981] focus:ring-0" />
+                    <span className="text-slate-100 text-xs font-semibold">Active Firewall</span>
                   </label>
-                  <p className="text-[10px] text-slate-500 mt-1">{thresholds.enforce_ip_blocking == 1 ? 'Hard HTTP 403 block' : 'Warning mark only'}</p>
+                  <p className="text-[10px] text-slate-400 mt-1">{thresholds.enforce_ip_blocking == 1 ? 'Hard HTTP 403 block' : 'Warning mark only'}</p>
                 </div>
               </div>
               <div className="flex items-center justify-between pt-1">
-                {saveMessage && <p className={`text-xs ${saveMessage.type === 'success' ? 'text-[#006633]' : 'text-rose-600'}`}>{saveMessage.text}</p>}
+                {saveMessage && <p className={`text-xs ${saveMessage.type === 'success' ? 'text-[#10b981]' : 'text-rose-400'}`}>{saveMessage.text}</p>}
                 <div className="ml-auto">
                   <button type="submit" disabled={savingThresholds}
                     className="px-4 py-2 bg-[#006633] hover:bg-[#004d26] text-white rounded-xl text-xs font-bold transition-colors shadow-sm disabled:opacity-50">
@@ -416,21 +477,21 @@ export default function SystemMonitorPage() {
           </div>
 
           {/* Attacks table */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-5 shadow-sm space-y-3">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center space-x-2">
-                <h2 className="text-sm font-bold font-mono text-slate-900 uppercase tracking-wider">Flag Brute-Force Monitor</h2>
-                <span className="text-xs text-slate-500 font-mono">({filteredAttacks.length})</span>
+                <h2 className="text-sm font-bold font-mono text-slate-100 uppercase tracking-wider">Flag Brute-Force Monitor</h2>
+                <span className="text-xs text-slate-400 font-mono">({filteredAttacks.length})</span>
               </div>
               <div className="relative w-full sm:w-72">
                 <input type="text" value={attackSearch} onChange={(e) => setAttackSearch(e.target.value)}
                   placeholder="Search participant or IP..."
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:border-[#006633] focus:outline-none transition-colors" />
+                  className="w-full bg-[#151b24] border border-[#344054] rounded-xl px-3 py-1.5 text-xs font-mono text-slate-100 placeholder-slate-400 focus:border-[#006633] focus:outline-none transition-colors" />
               </div>
             </div>
-            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <div className="overflow-x-auto border border-[#344054] rounded-xl">
               <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                <thead className="bg-[#1c2330] text-slate-400 border-b border-[#344054] uppercase tracking-wider text-[11px]">
                   <tr>
                     <th className="px-4 py-3">Participant</th><th className="px-4 py-3">IP</th>
                     <th className="px-4 py-3">Challenge</th><th className="px-4 py-3">Failed</th>
@@ -438,17 +499,17 @@ export default function SystemMonitorPage() {
                     <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#344054]/60">
                   {attacksLoading ? (
                     <tr><td colSpan="7" className="px-4 py-12 text-center text-slate-400">Scanning incidents...</td></tr>
                   ) : filteredAttacks.length === 0 ? (
-                    <tr><td colSpan="7" className="px-4 py-12 text-center text-slate-500">No suspicious activity detected.</td></tr>
+                    <tr><td colSpan="7" className="px-4 py-12 text-center text-slate-400">No suspicious activity detected.</td></tr>
                   ) : filteredAttacks.map((row, i) => (
-                    <tr key={i} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-4 py-3 text-slate-900 font-bold whitespace-nowrap">{row.participant}</td>
-                      <td className="px-4 py-3 text-[#006633] font-bold whitespace-nowrap">{row.ip_address}</td>
-                      <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{row.challenge}</td>
-                      <td className="px-4 py-3 text-rose-600 font-bold whitespace-nowrap">{row.failed_attempts}</td>
+                    <tr key={i} className="hover:bg-[#1c2330] transition-colors">
+                      <td className="px-4 py-3 text-slate-100 font-bold whitespace-nowrap">{row.participant}</td>
+                      <td className="px-4 py-3 text-[#10b981] font-bold whitespace-nowrap">{row.ip_address}</td>
+                      <td className="px-4 py-3 text-slate-300 whitespace-nowrap">{row.challenge}</td>
+                      <td className="px-4 py-3 text-rose-400 font-bold whitespace-nowrap">{row.failed_attempts}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className={`px-2 py-0.5 rounded text-[10px] uppercase border ${getThreatBadge(row.threat_level)}`}>{row.threat_level}</span>
                       </td>
@@ -457,7 +518,7 @@ export default function SystemMonitorPage() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button onClick={() => setInvestigatingIp(row.ip_address)}
-                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[#006633] text-[11px] font-bold flex items-center space-x-1 ml-auto transition-colors">
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-[#344054] text-[#10b981] text-[11px] font-bold flex items-center space-x-1 ml-auto transition-colors">
                           <span>Investigate</span>
                         </button>
                       </td>
@@ -473,11 +534,11 @@ export default function SystemMonitorPage() {
       {/* ═══ IP FILTER TAB ═════════════════════════════════════════════════ */}
       {activeTab === 'ip' && (
         <div className="space-y-6">
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center space-x-1.5 overflow-x-auto w-full sm:w-auto">
               {[{ id: 'all', label: 'All' }, { id: 'blocked', label: 'Blocked' }, { id: 'suspicious', label: 'Suspicious' }, { id: 'whitelisted', label: 'Whitelisted' }].map(t => (
                 <button key={t.id} onClick={() => setIpFilter(t.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-mono whitespace-nowrap transition-colors border ${ipFilter === t.id ? 'bg-[#006633] text-white border-[#006633] font-bold shadow-sm' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'}`}>
+                  className={`px-3 py-1.5 rounded-xl text-xs font-mono whitespace-nowrap transition-colors border ${ipFilter === t.id ? 'bg-[#006633] text-white border-[#006633] font-bold shadow-sm' : 'bg-[#151b24] text-slate-300 border-[#344054] hover:bg-[#2a3446]'}`}>
                   {t.label}
                 </button>
               ))}
@@ -486,7 +547,7 @@ export default function SystemMonitorPage() {
               <div className="relative flex-1 sm:w-60">
                 <input type="text" value={ipSearch} onChange={(e) => setIpSearch(e.target.value)}
                   placeholder="Search IP..."
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:border-[#006633] focus:outline-none transition-colors" />
+                  className="w-full bg-[#151b24] border border-[#344054] rounded-xl px-3 py-1.5 text-xs font-mono text-slate-100 placeholder-slate-400 focus:border-[#006633] focus:outline-none transition-colors" />
               </div>
               <button onClick={() => setShowAddIpModal(true)}
                 className="px-4 py-2 bg-[#006633] hover:bg-[#004d26] text-white rounded-xl text-xs font-mono font-bold flex items-center space-x-1.5 transition-colors shadow-sm">
@@ -495,10 +556,10 @@ export default function SystemMonitorPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                <thead className="bg-[#1c2330] text-slate-400 border-b border-[#344054] uppercase tracking-wider text-[11px]">
                   <tr>
                     <th className="px-5 py-3.5">IP Address</th><th className="px-5 py-3.5">Status</th>
                     <th className="px-5 py-3.5">Threat</th><th className="px-5 py-3.5">Failed</th>
@@ -506,38 +567,38 @@ export default function SystemMonitorPage() {
                     <th className="px-5 py-3.5 text-right">Controls</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#344054]/60">
                   {ipLoading ? (
                     <tr><td colSpan="7" className="px-5 py-12 text-center text-slate-400">Loading IPs...</td></tr>
                   ) : filteredIps.length === 0 ? (
-                    <tr><td colSpan="7" className="px-5 py-12 text-center text-slate-500">No IP entries found.</td></tr>
+                    <tr><td colSpan="7" className="px-5 py-12 text-center text-slate-400">No IP entries found.</td></tr>
                   ) : filteredIps.map((row) => (
-                    <tr key={row.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-5 py-3.5 font-bold text-slate-900 whitespace-nowrap">{row.ip_address}</td>
+                    <tr key={row.id} className="hover:bg-[#1c2330] transition-colors">
+                      <td className="px-5 py-3.5 font-bold text-slate-100 whitespace-nowrap">{row.ip_address}</td>
                       <td className="px-5 py-3.5 whitespace-nowrap">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${getStatusBadge(row.status)}`}>{row.status}</span>
                       </td>
                       <td className="px-5 py-3.5 whitespace-nowrap">
                         <span className={`px-2 py-0.5 rounded text-[10px] uppercase border ${getThreatBadge(row.threat_level)}`}>{row.threat_level}</span>
                       </td>
-                      <td className="px-5 py-3.5 font-bold text-rose-600">{row.failed_attempts_count}</td>
+                      <td className="px-5 py-3.5 font-bold text-rose-400">{row.failed_attempts_count}</td>
                       <td className="px-5 py-3.5">
                         {row.is_enforced
-                          ? <span className="flex items-center space-x-1 text-[#006633] text-[11px] font-bold"><span>Enforced</span></span>
-                          : <span className="flex items-center space-x-1 text-amber-600 text-[11px]"><span>Marked</span></span>}
+                          ? <span className="flex items-center space-x-1 text-[#10b981] text-[11px] font-bold"><span>Enforced</span></span>
+                          : <span className="flex items-center space-x-1 text-amber-400 text-[11px]"><span>Marked</span></span>}
                       </td>
-                      <td className="px-5 py-3.5 text-slate-600 max-w-xs truncate" title={row.reason}>{row.reason || '—'}</td>
+                      <td className="px-5 py-3.5 text-slate-400 max-w-xs truncate" title={row.reason}>{row.reason || '—'}</td>
                       <td className="px-5 py-3.5 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end space-x-1.5">
                           <button onClick={() => setInvestigatingIp(row.ip_address)}
-                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[#006633] text-[11px] font-bold flex items-center space-x-1 transition-colors">
+                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-[#344054] text-[#10b981] text-[11px] font-bold flex items-center space-x-1 transition-colors">
                             <span>Profile</span>
                           </button>
                           {row.status !== 'blocked'
-                            ? <button onClick={() => handleQuickIpAction(row.ip_address, 'block')} className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 text-[11px] font-bold transition-colors">Block</button>
-                            : <button onClick={() => handleQuickIpAction(row.ip_address, 'unblock')} className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-[11px] font-bold transition-colors">Unblock</button>}
+                            ? <button onClick={() => handleQuickIpAction(row.ip_address, 'block')} className="px-2 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-rose-300 text-[11px] font-bold transition-colors">Block</button>
+                            : <button onClick={() => handleQuickIpAction(row.ip_address, 'unblock')} className="px-2 py-1 rounded-lg bg-[#151b24] hover:bg-[#2a3446] border border-[#344054] text-slate-200 text-[11px] font-bold transition-colors">Unblock</button>}
                           {row.status !== 'whitelisted' &&
-                            <button onClick={() => handleQuickIpAction(row.ip_address, 'whitelist')} className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#006633] text-[11px] font-bold transition-colors">Whitelist</button>}
+                            <button onClick={() => handleQuickIpAction(row.ip_address, 'whitelist')} className="px-2 py-1 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/70 border border-[#10b981]/50 text-[#10b981] text-[11px] font-bold transition-colors">Whitelist</button>}
                         </div>
                       </td>
                     </tr>
@@ -549,38 +610,38 @@ export default function SystemMonitorPage() {
 
           {/* Add IP Modal */}
           {showAddIpModal && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 font-mono text-xs">
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-[#222a38] border border-[#344054] rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 font-mono text-xs">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-slate-900">Apply IP Policy</h3>
-                  <button onClick={() => setShowAddIpModal(false)} className="text-slate-400 hover:text-slate-700">✕</button>
+                  <h3 className="text-base font-bold text-slate-100">Apply IP Policy</h3>
+                  <button onClick={() => setShowAddIpModal(false)} className="text-slate-400 hover:text-slate-300">✕</button>
                 </div>
                 <form onSubmit={handleManualIpAction} className="space-y-3">
                   <div>
-                    <label className="block text-slate-700 font-medium mb-1">IP Address</label>
+                    <label className="block text-slate-300 font-medium mb-1">IP Address</label>
                     <input type="text" value={newIp} onChange={(e) => setNewIp(e.target.value)} placeholder="192.168.1.100" required
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 focus:border-[#006633] focus:outline-none" />
+                      className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2.5 text-slate-100 focus:border-[#006633] focus:outline-none" />
                   </div>
                   <div>
-                    <label className="block text-slate-700 font-medium mb-1">Policy</label>
+                    <label className="block text-slate-300 font-medium mb-1">Policy</label>
                     <select value={newAction} onChange={(e) => setNewAction(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 focus:border-[#006633] focus:outline-none">
+                      className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2.5 text-slate-100 focus:border-[#006633] focus:outline-none">
                       <option value="block">Block (HTTP 403)</option>
                       <option value="whitelist">Whitelist</option>
                       <option value="unblock">Unblock / Reset</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-slate-700 font-medium mb-1">Notes</label>
+                    <label className="block text-slate-300 font-medium mb-1">Notes</label>
                     <input type="text" value={newNotes} onChange={(e) => setNewNotes(e.target.value)} placeholder="Reason..."
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 focus:border-[#006633] focus:outline-none" />
+                      className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2.5 text-slate-100 focus:border-[#006633] focus:outline-none" />
                   </div>
                   <label className="flex items-center space-x-2 cursor-pointer">
-                    <input type="checkbox" checked={newEnforced} onChange={(e) => setNewEnforced(e.target.checked)} className="rounded bg-slate-50 border-slate-300 text-[#006633] focus:ring-0" />
-                    <span className="text-slate-700">Enforce immediately</span>
+                    <input type="checkbox" checked={newEnforced} onChange={(e) => setNewEnforced(e.target.checked)} className="rounded bg-[#1c2330] border-[#344054] text-[#10b981] focus:ring-0" />
+                    <span className="text-slate-300">Enforce immediately</span>
                   </label>
-                  <div className="flex justify-end space-x-2 pt-3 border-t border-slate-200">
-                    <button type="button" onClick={() => setShowAddIpModal(false)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl transition-colors font-medium">Cancel</button>
+                  <div className="flex justify-end space-x-2 pt-3 border-t border-[#344054]">
+                    <button type="button" onClick={() => setShowAddIpModal(false)} className="px-4 py-2 bg-[#151b24] hover:bg-[#2a3446] text-slate-200 border border-[#344054] rounded-xl transition-colors font-medium">Cancel</button>
                     <button type="submit" disabled={actionLoading} className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl transition-colors shadow-sm disabled:opacity-50">
                       {actionLoading ? 'Applying...' : 'Apply Policy'}
                     </button>
@@ -596,48 +657,50 @@ export default function SystemMonitorPage() {
       {activeTab === 'logs' && (
         <div className="space-y-6">
           {/* Filters */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center gap-3">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl p-4 shadow-sm flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-48">
               <input type="text" value={logsSearch} onChange={(e) => setLogsSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && loadLogs()}
                 placeholder="Search logs... (press Enter)"
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:border-[#006633] focus:outline-none transition-colors" />
+                className="w-full bg-[#151b24] border border-[#344054] rounded-xl px-3 py-1.5 text-xs font-mono text-slate-100 placeholder-slate-400 focus:border-[#006633] focus:outline-none transition-colors" />
             </div>
             <select value={logsEventType} onChange={(e) => { setLogsEventType(e.target.value); setLogsPage(1); }}
-              className="bg-slate-50 border border-slate-300 rounded-xl p-2 text-xs font-mono text-slate-900 focus:border-[#006633] focus:outline-none">
+              className="bg-[#151b24] border border-[#344054] rounded-xl p-2 text-xs font-mono text-slate-100 focus:border-[#006633] focus:outline-none">
               {EVENT_TYPES.map(et => <option key={et} value={et}>{et === 'ALL' ? 'All Events' : et.replace(/_/g, ' ')}</option>)}
             </select>
             <select value={logsThreatLevel} onChange={(e) => { setLogsThreatLevel(e.target.value); setLogsPage(1); }}
-              className="bg-slate-50 border border-slate-300 rounded-xl p-2 text-xs font-mono text-slate-900 focus:border-[#006633] focus:outline-none">
+              className="bg-[#151b24] border border-[#344054] rounded-xl p-2 text-xs font-mono text-slate-100 focus:border-[#006633] focus:outline-none">
               {THREAT_LEVELS.map(tl => <option key={tl} value={tl}>{tl === 'ALL' ? 'All Threat Levels' : tl}</option>)}
             </select>
-            <span className="text-xs text-slate-500 font-mono ml-auto">{logsTotal} total</span>
+            <span className="text-xs text-slate-400 font-mono ml-auto">{logsTotal} total</span>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-[#222a38] border border-[#344054] rounded-2xl overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                <thead className="bg-[#1c2330] text-slate-400 border-b border-[#344054] uppercase tracking-wider text-[11px]">
                   <tr>
                     <th className="px-5 py-3.5">Time</th><th className="px-5 py-3.5">Event Type</th>
                     <th className="px-5 py-3.5">User</th><th className="px-5 py-3.5">IP</th>
                     <th className="px-5 py-3.5">Threat</th><th className="px-5 py-3.5">Message</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#344054]/60">
                   {logsLoading ? (
                     <tr><td colSpan="6" className="px-5 py-12 text-center text-slate-400">Loading logs...</td></tr>
                   ) : logs.length === 0 ? (
-                    <tr><td colSpan="6" className="px-5 py-12 text-center text-slate-500">No logs found.</td></tr>
+                    <tr><td colSpan="6" className="px-5 py-12 text-center text-slate-400">No logs found.</td></tr>
                   ) : logs.map((log, i) => (
-                    <tr key={i} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-5 py-3 text-slate-500 whitespace-nowrap text-[11px]">{log.created_at}</td>
+                    <tr key={i} className="hover:bg-[#1c2330] transition-colors">
+                      <td className="px-5 py-3 text-slate-400 whitespace-nowrap text-[11px]">{log.created_at}</td>
                       <td className={`px-5 py-3 whitespace-nowrap font-bold text-[11px] ${getLogEventColor(log.event_type)}`}>{(log.event_type || '').replace(/_/g, ' ')}</td>
-                      <td className="px-5 py-3 text-slate-900 font-bold whitespace-nowrap">{log.username || '—'}</td>
-                      <td className="px-5 py-3 text-[#006633] font-bold whitespace-nowrap">{log.ip_address || '—'}</td>
+                      <td className="px-5 py-3 text-slate-100 font-bold whitespace-nowrap">{log.username || '—'}</td>
+                      <td className="px-5 py-3 text-[#10b981] font-bold whitespace-nowrap">{log.ip_address || '—'}</td>
                       <td className="px-5 py-3 whitespace-nowrap">
                         <span className={`px-2 py-0.5 rounded text-[10px] uppercase border ${getThreatBadge(log.threat_level)}`}>{log.threat_level || 'Low'}</span>
                       </td>
-                      <td className="px-5 py-3 text-slate-700 max-w-xs truncate" title={log.message}>{log.message}</td>
+                      <td className="px-5 py-3 text-slate-300 max-w-md truncate" title={log.detection_reason || log.message}>
+                        {log.detection_reason || log.message || '—'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -649,12 +712,12 @@ export default function SystemMonitorPage() {
           {logsTotalPages > 1 && (
             <div className="flex items-center justify-between">
               <button onClick={() => setLogsPage(p => Math.max(1, p - 1))} disabled={logsPage === 1}
-                className="flex items-center space-x-1 px-3 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 rounded-xl text-xs font-mono transition-colors disabled:opacity-40">
+                className="flex items-center space-x-1 px-3 py-2 bg-[#151b24] hover:bg-[#2a3446] border border-[#344054] text-slate-200 rounded-xl text-xs font-mono transition-colors disabled:opacity-40">
                 <span>Prev</span>
               </button>
-              <span className="text-xs text-slate-500 font-mono">Page {logsPage} / {logsTotalPages}</span>
+              <span className="text-xs text-slate-400 font-mono">Page {logsPage} / {logsTotalPages}</span>
               <button onClick={() => setLogsPage(p => Math.min(logsTotalPages, p + 1))} disabled={logsPage === logsTotalPages}
-                className="flex items-center space-x-1 px-3 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 rounded-xl text-xs font-mono transition-colors disabled:opacity-40">
+                className="flex items-center space-x-1 px-3 py-2 bg-[#151b24] hover:bg-[#2a3446] border border-[#344054] text-slate-200 rounded-xl text-xs font-mono transition-colors disabled:opacity-40">
                 <span>Next</span>
               </button>
             </div>
