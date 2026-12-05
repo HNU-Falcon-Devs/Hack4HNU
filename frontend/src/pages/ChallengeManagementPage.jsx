@@ -17,7 +17,7 @@ const CATEGORIES = [
 const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
 
 const BLANK_CHALLENGE = {
-  title: '', category: 'Web', difficulty: 'Easy', points: 100,
+  title: '', author: '', category: 'Web', difficulty: 'Easy', points: 100,
   correct_flag: '', description: '', target_info: '', is_enabled: true
 };
 
@@ -231,6 +231,7 @@ export default function ChallengeManagementPage() {
               <tr>
                 <th className="px-5 py-3.5">ID</th>
                 <th className="px-5 py-3.5">Title</th>
+                <th className="px-5 py-3.5">Author</th>
                 <th className="px-5 py-3.5">Category</th>
                 <th className="px-5 py-3.5">Difficulty</th>
                 <th className="px-5 py-3.5">Points</th>
@@ -244,13 +245,13 @@ export default function ChallengeManagementPage() {
             <tbody className="divide-y divide-[#344054]/60">
               {loading ? (
                 <tr>
-                  <td colSpan="10" className="px-5 py-12 text-center text-slate-400">
+                  <td colSpan="11" className="px-5 py-12 text-center text-slate-400">
                     Loading challenge configurations...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan="10" className="px-5 py-12 text-center text-slate-400">
+                  <td colSpan="11" className="px-5 py-12 text-center text-slate-400">
                     No challenges matched your query.
                   </td>
                 </tr>
@@ -261,6 +262,7 @@ export default function ChallengeManagementPage() {
                     <tr key={ch.id} className="hover:bg-[#293244]/50 transition-colors">
                       <td className="px-5 py-3.5 text-slate-400 font-bold">#{ch.id}</td>
                       <td className="px-5 py-3.5 font-bold text-slate-100 whitespace-nowrap">{ch.title}</td>
+                      <td className="px-5 py-3.5 text-slate-300 whitespace-nowrap">{ch.author || 'Hack4HNU'}</td>
                       <td className="px-5 py-3.5 text-[#10b981] font-bold whitespace-nowrap">{ch.category}</td>
                       <td className="px-5 py-3.5">
                         <span className="px-2 py-0.5 rounded text-[10px] bg-[#151b24] border border-[#344054] text-slate-300">
@@ -400,6 +402,17 @@ export default function ChallengeManagementPage() {
                     className="w-full bg-[#151b24] border border-[#344054] rounded-lg p-2 text-slate-100 focus:border-[#10b981] focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-medium mb-1">Author</label>
+                <input
+                  type="text"
+                  value={editChallenge.author || ''}
+                  onChange={(e) => setEditChallenge({ ...editChallenge, author: e.target.value })}
+                  placeholder="e.g. Crispy / Falcon Devs"
+                  className="w-full bg-[#151b24] border border-[#344054] rounded-lg p-2 text-slate-100 placeholder-slate-500 focus:border-[#10b981] focus:outline-none"
+                />
               </div>
 
               {/* Correct Flag Input */}
@@ -636,12 +649,21 @@ export default function ChallengeManagementPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Point Value</label>
-                <input type="number" min="1" max="5000" value={newChallenge.points}
-                  onChange={(e) => setNewChallenge({ ...newChallenge, points: parseInt(e.target.value) || 100 })}
-                  required
-                  className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2 text-slate-100 focus:border-[#10b981] focus:outline-none" />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-300 font-medium mb-1">Point Value</label>
+                  <input type="number" min="1" max="5000" value={newChallenge.points}
+                    onChange={(e) => setNewChallenge({ ...newChallenge, points: parseInt(e.target.value) || 100 })}
+                    required
+                    className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2 text-slate-100 focus:border-[#10b981] focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block text-slate-300 font-medium mb-1">Author</label>
+                  <input type="text" value={newChallenge.author}
+                    onChange={(e) => setNewChallenge({ ...newChallenge, author: e.target.value })}
+                    placeholder="e.g. Crispy / Falcon Devs"
+                    className="w-full bg-[#151b24] border border-[#344054] rounded-xl p-2 text-slate-100 placeholder-slate-500 focus:border-[#10b981] focus:outline-none" />
+                </div>
               </div>
 
               {/* Flag */}

@@ -122,8 +122,9 @@ export default function App() {
 
       {/* Main content */}
       <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-6">
+        <div key={activeTab} className="ios-page-enter">
 
-        {/* ── Participant pages (CTFd Style: Challenges, Team, Profile, Settings) ── */}
+        {/* ── Participant pages (CTFd Style: Challenges, Team, Announcements, Profile, Settings) ── */}
         {!isAdmin && activeTab === 'challenges' && (
           <ChallengeExplorer user={user} isAdmin={false} />
         )}
@@ -174,6 +175,7 @@ export default function App() {
           <AccountsPage />
         )}
 
+        </div>
       </main>
 
       {/* Clean Footer: no border, only Powered by Falcon Devs */}

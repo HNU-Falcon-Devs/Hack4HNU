@@ -43,7 +43,7 @@ export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConn
         }
         setActiveTab(tab);
       }}
-      className={`px-4 h-16 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap flex items-center space-x-1.5 ${
+      className={`px-4 h-16 text-sm font-semibold transition-all duration-300 ease-out border-b-2 whitespace-nowrap flex items-center space-x-1.5 ${
         activeTab === tab
           ? 'border-[#eab308] text-[#10b981] font-bold'
           : 'border-transparent text-slate-300 hover:text-[#eab308] hover:border-slate-500'

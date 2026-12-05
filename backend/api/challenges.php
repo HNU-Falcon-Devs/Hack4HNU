@@ -58,6 +58,20 @@ function ensureCategoryVarchar($pdo) {
     }
 }
 
+function ensureAuthorColumn($pdo) {
+    static $checked = false;
+    if ($checked || !$pdo) return;
+    $checked = true;
+    try {
+        $stmt = $pdo->query("SHOW COLUMNS FROM challenges LIKE 'author'");
+        if (!$stmt->fetch()) {
+            $pdo->exec("ALTER TABLE challenges ADD COLUMN author VARCHAR(100) NULL DEFAULT 'Hack4HNU' AFTER category");
+        }
+    } catch (Exception $e) {
+        // Ignore if permissions don't allow alter
+    }
+}
+
 function isUploadedPreviewPhoto($imagePath) {
     if (empty($imagePath)) return false;
     $base = basename($imagePath);
@@ -95,6 +109,7 @@ switch ($action) {
         $statusFilter = $_GET['status'] ?? null;
 
         if ($dbConnected && $pdo) {
+            ensureAuthorColumn($pdo);
             $isAdmin = ($currentUser && $currentUser['role'] === 'admin');
 
             if ($currentUser && !empty($currentUser['team_id'])) {
@@ -115,7 +130,7 @@ switch ($action) {
 
             $sql = "
                 SELECT 
-                    c.id, c.slug, c.title, c.category, c.difficulty, c.points, 
+                    c.id, c.slug, c.title, c.category, c.author, c.difficulty, c.points, 
                     c.description, c.target_info, c.is_enabled, c.image_path, c.created_at,
                     " . ($isAdmin ? "c.correct_flag," : "") . "
                     (SELECT COUNT(*) FROM solves s WHERE s.challenge_id = c.id) as solve_count,
@@ -174,7 +189,7 @@ switch ($action) {
                 $solver = $ch['solved_by_username'] ?? null;
                 $ch['solved_by_username'] = $solver;
                 $ch['solved_by_teammate'] = ($isSolved && $currentUser && $solver && $solver !== $currentUser['username']);
-                $ch['solve_count'] = (int)$ch['solve_count'];
+                $ch['solve_count'] = $isAdmin ? (int)$ch['solve_count'] : null;
                 $ch['attachments'] = $attachmentsByChallenge[$ch['id']] ?? [];
                 $ch['has_photo'] = isUploadedPreviewPhoto($ch['image_path'] ?? '');
                 $ch['active_instance'] = getActiveInstanceForChallenge($currentUser, $ch['id']);
@@ -223,6 +238,7 @@ switch ($action) {
 
                 if (!$isAdmin) {
                     unset($ch['correct_flag']);
+                    unset($ch['solve_count']);
                 }
 
                 $filtered[] = $ch;
@@ -239,6 +255,7 @@ switch ($action) {
         break;
 
     case 'solvers':
+        requireAdmin();
         $challengeId = (int)($_GET['id'] ?? 0);
         if (!$challengeId) {
             sendJsonResponse(['status' => 'error', 'message' => 'Challenge ID is required'], 400);
@@ -282,10 +299,12 @@ switch ($action) {
 
         if ($dbConnected && $pdo) {
             ensureCategoryVarchar($pdo);
+            ensureAuthorColumn($pdo);
             $stmt = $pdo->prepare("
                 UPDATE challenges SET
                     title = ?,
                     category = ?,
+                    author = ?,
                     difficulty = ?,
                     points = ?,
                     description = ?,
@@ -297,6 +316,7 @@ switch ($action) {
             $stmt->execute([
                 $input['title'],
                 $input['category'],
+                trim($input['author'] ?? ''),
                 $input['difficulty'],
                 (int)$input['points'],
                 $input['description'],
@@ -314,6 +334,7 @@ switch ($action) {
                 if ((int)$item['id'] === $challengeId) {
                     $item['title'] = $input['title'] ?? $item['title'];
                     $item['category'] = $input['category'] ?? $item['category'];
+                    $item['author'] = trim($input['author'] ?? ($item['author'] ?? ''));
                     $item['difficulty'] = $input['difficulty'] ?? $item['difficulty'];
                     $item['points'] = (int)($input['points'] ?? $item['points']);
                     $item['description'] = $input['description'] ?? $item['description'];
@@ -363,14 +384,16 @@ switch ($action) {
 
         if ($dbConnected && $pdo) {
             ensureCategoryVarchar($pdo);
+            ensureAuthorColumn($pdo);
             $stmt = $pdo->prepare("
-                INSERT INTO challenges (title, slug, category, difficulty, points, description, target_info, correct_flag, is_enabled, image_path, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NOW())
+                INSERT INTO challenges (title, slug, category, author, difficulty, points, description, target_info, correct_flag, is_enabled, image_path, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NOW())
             ");
             $stmt->execute([
                 $input['title'],
                 $slug,
                 $input['category'] ?? 'Miscellaneous',
+                trim($input['author'] ?? '') ?: 'Hack4HNU',
                 $input['difficulty'] ?? 'Easy',
                 (int)($input['points'] ?? 100),
                 $input['description'] ?? '',
@@ -396,6 +419,7 @@ switch ($action) {
                 'slug' => $slug,
                 'title' => $input['title'],
                 'category' => $input['category'] ?? 'Miscellaneous',
+                'author' => trim($input['author'] ?? '') ?: 'Hack4HNU',
                 'difficulty' => $input['difficulty'] ?? 'Easy',
                 'points' => (int)($input['points'] ?? 100),
                 'description' => $input['description'] ?? '',

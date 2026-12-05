@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../services/api';
 import ChallengeModal from '../components/ChallengeModal';
 
@@ -20,10 +20,69 @@ export default function ChallengeExplorer({ user, isAdmin }) {
   const [challenges, setChallenges] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeChallenge, setActiveChallenge] = useState(null);
+  const audioCtxRef = useRef(null);
 
   useEffect(() => {
     loadChallenges();
-  }, []);
+
+    const unlockAudio = () => {
+      if (isAdmin) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioCtx();
+      }
+      if (audioCtxRef.current.state === 'suspended') {
+        audioCtxRef.current.resume().catch(() => {});
+      }
+    };
+
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, [isAdmin]);
+
+  const playHoverClick = () => {
+    if (isAdmin) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      if (ctx.state !== 'running') return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1150, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.018);
+
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.024);
+    } catch {
+      // Ignore if audio context is unavailable
+    }
+  };
 
   const loadChallenges = async () => {
     setLoading(true);
@@ -115,6 +174,7 @@ export default function ChallengeExplorer({ user, isAdmin }) {
                   <button
                     key={ch.id}
                     type="button"
+                    onMouseEnter={playHoverClick}
                     onClick={() => setActiveChallenge(ch)}
                     className={`w-full min-h-[112px] rounded-xl px-5 py-6 flex flex-col items-center justify-center text-center cursor-pointer ${
                       isSolved ? 'ctfd-challenge-btn-solved' : 'ctfd-challenge-btn'

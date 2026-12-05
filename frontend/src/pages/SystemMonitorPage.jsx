@@ -236,6 +236,7 @@ export default function SystemMonitorPage() {
       </div>
 
       {/* ═══ OVERVIEW TAB ══════════════════════════════════════════════════ */}
+      <div key={activeTab} className="ios-page-enter">
       {activeTab === 'overview' && (
         <div className="space-y-6">
           {/* Stat cards */}
@@ -724,6 +725,7 @@ export default function SystemMonitorPage() {
           )}
         </div>
       )}
+      </div>
 
       {/* Investigate modal (shared) */}
       {investigatingIp && (

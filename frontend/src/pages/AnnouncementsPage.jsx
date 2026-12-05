@@ -96,23 +96,16 @@ export default function AnnouncementsPage({ user, isAdmin }) {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
 
-      {/* Header */}
-      <div className="bg-[#222a38]/80 backdrop-blur-md border border-[#344054] rounded-2xl p-6 sm:p-8 shadow-sm flex items-center justify-between relative overflow-hidden">
-        <div className="space-y-1 pt-1">
-          <h1 className="text-2xl font-black text-slate-100 tracking-tight">
-            Notices &amp; Bulletins
-          </h1>
-        </div>
-
-        {isAdmin && (
+      {isAdmin && (
+        <div className="flex justify-end">
           <button
             onClick={openCreateModal}
             className="bg-[#006633] hover:bg-[#007a3d] text-white font-mono px-4 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-2 transition-colors shadow-sm"
           >
             <span>Publish Broadcast</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Admin Publish / Edit Modal */}
       {showModal && (

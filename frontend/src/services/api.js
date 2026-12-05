@@ -152,6 +152,9 @@ export const api = {
 
   // Leaderboard & Participant Dashboard
   getLeaderboard: () => request('/leaderboard.php'),
+
+  getAdminTargetSolves: (type, id, name = '') =>
+    request(`/leaderboard.php?action=solves&type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}&name=${encodeURIComponent(name)}`),
   
   getDashboard: () => request('/dashboard.php'),
 

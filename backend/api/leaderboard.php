@@ -20,6 +20,93 @@ $pdo = getDatabaseConnection();
 $currentUser = getOptionalAuth();
 
 $isAdmin = ($currentUser && $currentUser['role'] === 'admin');
+$action = $_GET['action'] ?? '';
+
+if ($action === 'solves') {
+    if (!$isAdmin) {
+        sendJsonResponse(['status' => 'error', 'message' => 'Administrator privileges required'], 403);
+    }
+    $targetType = ($_GET['type'] ?? 'user') === 'team' ? 'team' : 'user';
+    $targetId = (int)($_GET['id'] ?? 0);
+    $targetName = trim($_GET['name'] ?? '');
+
+    if ($dbConnected && $pdo) {
+        if ($targetType === 'team') {
+            if ($targetId > 0) {
+                $stmt = $pdo->prepare("
+                    SELECT c.id as challenge_id, c.title, c.category, s.points, s.solved_at, u.username as solved_by
+                    FROM solves s
+                    JOIN users u ON s.user_id = u.id
+                    JOIN challenges c ON s.challenge_id = c.id
+                    WHERE u.team_id = ?
+                    ORDER BY s.solved_at DESC
+                ");
+                $stmt->execute([$targetId]);
+            } else {
+                $stmt = $pdo->prepare("
+                    SELECT c.id as challenge_id, c.title, c.category, s.points, s.solved_at, u.username as solved_by
+                    FROM solves s
+                    JOIN users u ON s.user_id = u.id
+                    JOIN challenges c ON s.challenge_id = c.id
+                    WHERE u.team_id IS NULL
+                    ORDER BY s.solved_at DESC
+                ");
+                $stmt->execute();
+            }
+        } else {
+            $stmt = $pdo->prepare("
+                SELECT c.id as challenge_id, c.title, c.category, s.points, s.solved_at, u.username as solved_by
+                FROM solves s
+                JOIN users u ON s.user_id = u.id
+                JOIN challenges c ON s.challenge_id = c.id
+                WHERE s.user_id = ?
+                ORDER BY s.solved_at DESC
+            ");
+            $stmt->execute([$targetId]);
+        }
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        sendJsonResponse([
+            'status' => 'success',
+            'type' => $targetType,
+            'solves' => array_map(fn($r) => [
+                'challenge_id' => (int)$r['challenge_id'],
+                'title' => $r['title'],
+                'category' => $r['category'],
+                'points' => (int)$r['points'],
+                'solved_by' => $r['solved_by'],
+                'solved_at' => $r['solved_at']
+            ], $rows)
+        ]);
+    } else {
+        $demoSolvesCatalog = [
+            ['team_id' => 1, 'user_id' => 2, 'solved_by' => 'cyberspartan', 'title' => 'DICT Chatbot', 'category' => 'Web', 'points' => 100, 'solved_at' => date('Y-m-d H:i:s', time() - 300)],
+            ['team_id' => 1, 'user_id' => 2, 'solved_by' => 'cyberspartan', 'title' => 'Bypass the Firewall', 'category' => 'Web', 'points' => 100, 'solved_at' => date('Y-m-d H:i:s', time() - 700)],
+            ['team_id' => 1, 'user_id' => 2, 'solved_by' => 'cyberspartan', 'title' => 'Who Owns This Neighborhood', 'category' => 'OSINT', 'points' => 50, 'solved_at' => date('Y-m-d H:i:s', time() - 1200)],
+            ['team_id' => 1, 'user_id' => 3, 'solved_by' => 'alpha_hunter', 'title' => 'Encrypted Payload', 'category' => 'Cryptography', 'points' => 150, 'solved_at' => date('Y-m-d H:i:s', time() - 1500)],
+            ['team_id' => 1, 'user_id' => 4, 'solved_by' => 'alpha_sentry', 'title' => 'Packet Trail', 'category' => 'Network', 'points' => 50, 'solved_at' => date('Y-m-d H:i:s', time() - 3600)],
+            ['team_id' => 2, 'user_id' => 6, 'solved_by' => 'bravo_falcon', 'title' => 'Credential Vault', 'category' => 'Miscellaneous', 'points' => 100, 'solved_at' => date('Y-m-d H:i:s', time() - 900)],
+            ['team_id' => 2, 'user_id' => 6, 'solved_by' => 'bravo_falcon', 'title' => 'Hidden Pixel', 'category' => 'Steganography', 'points' => 100, 'solved_at' => date('Y-m-d H:i:s', time() - 1800)],
+            ['team_id' => 2, 'user_id' => 7, 'solved_by' => 'bravo_shadow', 'title' => 'Security Headers', 'category' => 'Web', 'points' => 80, 'solved_at' => date('Y-m-d H:i:s', time() - 1200)],
+            ['team_id' => 2, 'user_id' => 7, 'solved_by' => 'bravo_shadow', 'title' => 'Binary Strings', 'category' => 'Reverse Engineering', 'points' => 100, 'solved_at' => date('Y-m-d H:i:s', time() - 2100)],
+            ['team_id' => 3, 'user_id' => 10, 'solved_by' => 'gamma_recon', 'title' => 'Network Sniff', 'category' => 'Network', 'points' => 120, 'solved_at' => date('Y-m-d H:i:s', time() - 2400)],
+            ['team_id' => 3, 'user_id' => 11, 'solved_by' => 'gamma_spark', 'title' => 'Forensic Disk', 'category' => 'Forensics', 'points' => 90, 'solved_at' => date('Y-m-d H:i:s', time() - 2700)],
+        ];
+        $matched = array_values(array_filter($demoSolvesCatalog, function ($item) use ($targetType, $targetId, $targetName) {
+            if ($targetType === 'team') {
+                return (int)$item['team_id'] === $targetId;
+            }
+            if ($targetId > 0 && (int)$item['user_id'] === $targetId) {
+                return true;
+            }
+            return $targetName !== '' && strcasecmp($item['solved_by'], $targetName) === 0;
+        }));
+        sendJsonResponse([
+            'status' => 'success',
+            'type' => $targetType,
+            'solves' => $matched
+        ]);
+    }
+}
 
 if ($dbConnected && $pdo) {
     if (!$isAdmin) {

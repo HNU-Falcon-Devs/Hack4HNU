@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, Legend, CartesianGrid
 } from 'recharts';
@@ -135,23 +136,23 @@ export default function ProfilePage({ user }) {
         </div>
 
         {/* Single-Participant Players & Score Table (Click player to view their solves) */}
-        <div className="overflow-x-auto border border-[#344054] rounded-xl">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-[#151b24] text-slate-300 border-b border-[#344054] font-mono text-xs uppercase tracking-wider">
+        <div className="overflow-x-auto border border-[#344054] rounded-xl bg-[#151b24]/30">
+          <table className="w-full text-left text-sm text-white">
+            <thead className="bg-[#151b24]/80 text-white border-b border-[#344054] font-mono text-xs uppercase tracking-wider">
               <tr>
                 <th className="px-6 py-3.5">Players</th>
                 <th className="px-6 py-3.5 text-right">Score</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#344054]/60">
-              <tr className="bg-[#1c2330]/50 hover:bg-[#293244]/70 transition-colors">
+            <tbody className="divide-y divide-[#344054]/60 text-white">
+              <tr className="odd:bg-[#222a38]/50 even:bg-[#222a38]/20 hover:bg-[#293244]/70 transition-colors">
                 <td className="px-6 py-3.5">
                   <button
                     type="button"
                     onClick={() => setShowSolvesModal(true)}
                     className="inline-flex items-center space-x-2 text-left group"
                   >
-                    <span className="font-semibold text-[#10b981] group-hover:text-[#eab308] group-hover:underline transition-colors">
+                    <span className="font-semibold text-white group-hover:underline transition-colors">
                       {user?.username}
                     </span>
                     <span className="text-[10px] font-mono font-bold bg-[#006633] text-white px-2 py-0.5 rounded-full">
@@ -159,7 +160,7 @@ export default function ProfilePage({ user }) {
                     </span>
                   </button>
                 </td>
-                <td className="px-6 py-3.5 text-right font-mono font-bold text-slate-100">
+                <td className="px-6 py-3.5 text-right font-mono font-bold text-white">
                   {myPoints}
                 </td>
               </tr>
@@ -168,13 +169,13 @@ export default function ProfilePage({ user }) {
         </div>
       </div>
 
-      {/* Personal Analytics: Flag Accuracy & Submission Volume Timeline */}
-      <TeamAnalyticsCharts charts={data?.personal_charts || data?.charts} />
+      {/* Personal Analytics: CTFd Solves/Fails & Category Breakdown Bars */}
+      <TeamAnalyticsCharts charts={data?.personal_charts || data?.charts} solvedChallenges={mySolves} />
 
       {/* Personal Solves Modal (when clicking player name) */}
-      {showSolvesModal && (
+      {showSolvesModal && createPortal(
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#222a38] border border-[#344054] rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden">
+          <div className="ios-modal-enter bg-[#222a38] border border-[#344054] rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 bg-[#1c2330] border-b border-[#344054]">
               <div>
                 <h3 className="text-base font-bold text-slate-100 font-mono">
@@ -224,7 +225,8 @@ export default function ProfilePage({ user }) {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
     </div>

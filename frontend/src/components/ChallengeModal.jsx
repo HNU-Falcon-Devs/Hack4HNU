@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '../services/api';
 
 export default function ChallengeModal({ challenge, onClose, onSolveSuccess, onInstanceChange, isAdmin, user }) {
@@ -107,9 +108,9 @@ export default function ChallengeModal({ challenge, onClose, onSolveSuccess, onI
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="relative bg-[#222a38] border border-[#344054] rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-8">
+      <div className="ios-modal-enter relative bg-[#222a38] border border-[#344054] rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-8">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#344054] bg-[#1c2330]">
@@ -137,27 +138,15 @@ export default function ChallengeModal({ challenge, onClose, onSolveSuccess, onI
         {/* Modal Body */}
         <div className="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
 
-          {/* Team Solve Info Banner */}
-          {challenge.is_solved && (
-            <div className="bg-emerald-950/40 border border-[#10b981]/40 rounded-xl p-3.5 text-xs">
-              <p className="font-bold text-[#10b981]">
-                {challenge.solved_by_teammate
-                  ? `Solved by teammate ${challenge.solved_by_username}`
-                  : `You solved this challenge!`}
-              </p>
-              <p className="text-slate-300 font-sans mt-0.5">
-                {challenge.points} points have been credited to your team's total score.
-              </p>
-            </div>
-          )}
-
           {/* Title & Points */}
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold text-slate-100 tracking-wide">{challenge.title}</h2>
-              <p className="text-xs text-slate-400 font-mono mt-1">
-                {challenge.solve_count || 0} solves
-              </p>
+              {challenge.author && (
+                <p className="text-xs text-slate-400 font-mono mt-1">
+                  Author: <span className="text-[#10b981] font-semibold">{challenge.author}</span>
+                </p>
+              )}
             </div>
             <div className="text-right shrink-0">
               <span className="text-3xl font-mono font-bold text-[#eab308]">{challenge.points}</span>
@@ -333,6 +322,7 @@ export default function ChallengeModal({ challenge, onClose, onSolveSuccess, onI
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

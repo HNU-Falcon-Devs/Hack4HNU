@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, Legend, CartesianGrid
 } from 'recharts';
@@ -23,6 +24,20 @@ export default function LeaderboardPage({ currentUser }) {
   const [adminTab, setAdminTab] = useState('teams');
   const [search, setSearch] = useState('');
   const [selectedPlayer, setSelectedPlayer] = useState(null);
+  const [adminTargetModal, setAdminTargetModal] = useState(null);
+  const [adminTargetSolves, setAdminTargetSolves] = useState([]);
+  const [adminTargetLoading, setAdminTargetLoading] = useState(false);
+
+  const openAdminTargetSolves = async (type, id, label, points) => {
+    setAdminTargetModal({ type, id, label, points });
+    setAdminTargetSolves([]);
+    setAdminTargetLoading(true);
+    const res = await api.getAdminTargetSolves(type, id, label);
+    if (res?.status === 'success' && Array.isArray(res.solves)) {
+      setAdminTargetSolves(res.solves);
+    }
+    setAdminTargetLoading(false);
+  };
 
   const isAdmin = currentUser?.role === 'admin';
 
@@ -39,15 +54,34 @@ export default function LeaderboardPage({ currentUser }) {
 
   const getRankBadge = (rank) => {
     if (rank === 1) {
-      return <span className="text-[#eab308] font-black font-mono">#1</span>;
+      return (
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-yellow-400/15 border border-yellow-400/50 text-yellow-300 font-mono font-black">
+          #1
+        </span>
+      );
     }
     if (rank === 2) {
-      return <span className="text-slate-300 font-bold font-mono">#2</span>;
+      return (
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-300/15 border border-slate-300/50 text-slate-200 font-mono font-black">
+          #2
+        </span>
+      );
     }
     if (rank === 3) {
-      return <span className="text-amber-500 font-bold font-mono">#3</span>;
+      return (
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/50 text-amber-400 font-mono font-black">
+          #3
+        </span>
+      );
     }
-    return <span className="font-mono text-slate-400 font-medium">#{rank}</span>;
+    return <span className="font-mono text-white font-bold pl-2">#{rank}</span>;
+  };
+
+  const getTopRankRowAccent = (rank) => {
+    if (rank === 1) return 'border-l-4 border-l-yellow-400';
+    if (rank === 2) return 'border-l-4 border-l-slate-300';
+    if (rank === 3) return 'border-l-4 border-l-amber-500';
+    return '';
   };
 
   // -------------------------------------------------------------
@@ -176,21 +210,21 @@ export default function LeaderboardPage({ currentUser }) {
           </div>
 
           {/* Players & Score Table (Click player to inspect their solves) */}
-          <div className="overflow-x-auto border border-[#344054] rounded-xl">
+          <div className="overflow-x-auto border border-[#344054] rounded-xl bg-[#151b24]/30">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#151b24] text-slate-300 border-b border-[#344054] font-mono text-xs uppercase tracking-wider">
+              <thead className="bg-[#151b24]/80 text-white border-b border-[#344054] font-mono text-xs uppercase tracking-wider">
                 <tr>
                   <th className="px-6 py-3.5">Players</th>
                   <th className="px-6 py-3.5 text-right">Score</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#344054]/60">
+              <tbody className="divide-y divide-[#344054]/60 text-white">
                 {sortedMembers.map((member, idx) => {
                   const isMe = member.username === currentUser?.username;
                   return (
                     <tr
                       key={member.username || idx}
-                      className="odd:bg-[#1c2330]/50 even:bg-[#222a38]/50 hover:bg-[#293244]/70 transition-colors"
+                      className="odd:bg-[#222a38]/50 even:bg-[#222a38]/20 hover:bg-[#293244]/70 transition-colors"
                     >
                       <td className="px-6 py-3.5">
                         <button
@@ -198,7 +232,7 @@ export default function LeaderboardPage({ currentUser }) {
                           onClick={() => setSelectedPlayer(member)}
                           className="inline-flex items-center space-x-2 text-left group"
                         >
-                          <span className="font-semibold text-[#10b981] group-hover:text-[#eab308] group-hover:underline transition-colors">
+                          <span className="font-semibold text-white group-hover:underline transition-colors">
                             {member.username}
                           </span>
                           {isMe && (
@@ -208,7 +242,7 @@ export default function LeaderboardPage({ currentUser }) {
                           )}
                         </button>
                       </td>
-                      <td className="px-6 py-3.5 text-right font-mono font-bold text-slate-100">
+                      <td className="px-6 py-3.5 text-right font-mono font-bold text-white">
                         {member.points ?? 0}
                       </td>
                     </tr>
@@ -219,13 +253,13 @@ export default function LeaderboardPage({ currentUser }) {
           </div>
         </div>
 
-        {/* Team Analytics (Flag Accuracy & Submission Volume Timeline) */}
-        <TeamAnalyticsCharts charts={data?.charts} />
+        {/* Team Analytics (CTFd Solves/Fails & Category Breakdown Bars) */}
+        <TeamAnalyticsCharts charts={data?.charts} solvedChallenges={team.solved_challenges} />
 
         {/* Player Solves Modal (shows ONLY what the clicked player solved) */}
-        {selectedPlayer && (
+        {selectedPlayer && createPortal(
           <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#222a38] border border-[#344054] rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden">
+            <div className="ios-modal-enter bg-[#222a38] border border-[#344054] rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden">
               <div className="flex items-center justify-between px-6 py-4 bg-[#1c2330] border-b border-[#344054]">
                 <div>
                   <h3 className="text-base font-bold text-slate-100 font-mono">
@@ -276,7 +310,8 @@ export default function LeaderboardPage({ currentUser }) {
                 )}
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
       </div>
@@ -339,43 +374,47 @@ export default function LeaderboardPage({ currentUser }) {
 
       {/* TEAMS RANKING TABLE */}
       {adminTab === 'teams' && (
-        <div className="bg-[#222a38] border border-[#344054] rounded-2xl overflow-hidden shadow-sm">
+        <div key="teams" className="ios-page-enter bg-[#151b24]/40 border border-[#344054] rounded-2xl overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-[#151b24] text-slate-400 border-b border-[#344054] uppercase tracking-wider text-[11px]">
+            <table className="w-full text-left text-xs font-mono text-white">
+              <thead className="bg-[#151b24]/80 text-white border-b border-[#344054] uppercase tracking-wider text-[11px]">
                 <tr>
                   <th className="px-6 py-4">Rank</th>
                   <th className="px-6 py-4">Team Name</th>
                   <th className="px-6 py-4">Total Score</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#344054]/60">
+              <tbody className="divide-y divide-[#344054]/60 text-white">
                 {loading ? (
                   <tr>
-                    <td colSpan="3" className="px-6 py-12 text-center text-slate-400">
+                    <td colSpan="3" className="px-6 py-12 text-center text-white/70">
                       Computing team rankings...
                     </td>
                   </tr>
                 ) : filteredTeams.length === 0 ? (
                   <tr>
-                    <td colSpan="3" className="px-6 py-12 text-center text-slate-400">
+                    <td colSpan="3" className="px-6 py-12 text-center text-white/70">
                       No teams match your search.
                     </td>
                   </tr>
                 ) : (
                   filteredTeams.map((t) => (
-                    <tr key={t.team_id} className="hover:bg-[#293244]/50 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                    <tr
+                      key={t.team_id}
+                      onClick={() => openAdminTargetSolves('team', t.team_id, t.team_name, t.total_points)}
+                      className={`odd:bg-[#222a38]/50 even:bg-[#222a38]/20 hover:bg-[#293244]/70 transition-colors cursor-pointer ${getTopRankRowAccent(t.rank)}`}
+                    >
+                      <td className="px-6 py-4 whitespace-nowrap text-white">
                         {getRankBadge(t.rank)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="text-sm font-bold text-slate-100 font-sans">
+                        <span className="text-sm font-bold text-white hover:underline font-sans transition-colors">
                           {t.team_name}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="text-sm font-bold text-[#eab308]">
-                          {t.total_points} <span className="text-[10px] font-normal text-slate-400">PTS</span>
+                        <span className="text-sm font-bold text-white">
+                          {t.total_points} <span className="text-[10px] font-normal text-white/80">PTS</span>
                         </span>
                       </td>
                     </tr>
@@ -389,10 +428,10 @@ export default function LeaderboardPage({ currentUser }) {
 
       {/* INDIVIDUAL SCORING TABLE */}
       {adminTab === 'individuals' && (
-        <div className="bg-[#222a38] border border-[#344054] rounded-2xl overflow-hidden shadow-sm">
+        <div key="individuals" className="ios-page-enter bg-[#151b24]/40 border border-[#344054] rounded-2xl overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-[#151b24] text-slate-400 border-b border-[#344054] uppercase tracking-wider text-[11px]">
+            <table className="w-full text-left text-xs font-mono text-white">
+              <thead className="bg-[#151b24]/80 text-white border-b border-[#344054] uppercase tracking-wider text-[11px]">
                 <tr>
                   <th className="px-6 py-4">Rank</th>
                   <th className="px-6 py-4">Participant</th>
@@ -400,38 +439,42 @@ export default function LeaderboardPage({ currentUser }) {
                   <th className="px-6 py-4">Individual Score</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#344054]/60">
+              <tbody className="divide-y divide-[#344054]/60 text-white">
                 {loading ? (
                   <tr>
-                    <td colSpan="4" className="px-6 py-12 text-center text-slate-400">
+                    <td colSpan="4" className="px-6 py-12 text-center text-white/70">
                       Computing participant scores...
                     </td>
                   </tr>
                 ) : filteredIndividuals.length === 0 ? (
                   <tr>
-                    <td colSpan="4" className="px-6 py-12 text-center text-slate-400">
+                    <td colSpan="4" className="px-6 py-12 text-center text-white/70">
                       No participants match your search.
                     </td>
                   </tr>
                 ) : (
                   filteredIndividuals.map((ind) => (
-                    <tr key={ind.user_id} className="hover:bg-[#293244]/50 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                    <tr
+                      key={ind.user_id}
+                      onClick={() => openAdminTargetSolves('user', ind.user_id, ind.username, ind.total_points)}
+                      className={`odd:bg-[#222a38]/50 even:bg-[#222a38]/20 hover:bg-[#293244]/70 transition-colors cursor-pointer ${getTopRankRowAccent(ind.rank)}`}
+                    >
+                      <td className="px-6 py-4 whitespace-nowrap text-white">
                         {getRankBadge(ind.rank)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="text-sm font-bold text-slate-100 font-sans">
+                        <span className="text-sm font-bold text-white hover:underline font-sans transition-colors">
                           {ind.username}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="text-slate-300 font-medium">
+                        <span className="text-white font-medium">
                           {ind.team_name}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="text-sm font-bold text-[#eab308]">
-                          {ind.total_points} <span className="text-[10px] font-normal text-slate-400">PTS</span>
+                        <span className="text-sm font-bold text-white">
+                          {ind.total_points} <span className="text-[10px] font-normal text-white/80">PTS</span>
                         </span>
                       </td>
                     </tr>
@@ -441,6 +484,71 @@ export default function LeaderboardPage({ currentUser }) {
             </table>
           </div>
         </div>
+      )}
+
+      {/* Admin Target Solves Modal (shown only when clicking a team or participant) */}
+      {adminTargetModal && createPortal(
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="ios-modal-enter bg-[#222a38] border border-[#344054] rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#1c2330] border-b border-[#344054]">
+              <div>
+                <h3 className="text-base font-bold text-slate-100 font-mono">
+                  {adminTargetModal.label}
+                </h3>
+                <p className="text-xs font-mono text-slate-400 mt-0.5">
+                  {adminTargetModal.type === 'team' ? 'Team Solved Challenges' : 'Participant Solved Challenges'} &bull; {adminTargetModal.points ?? 0} PTS
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAdminTargetModal(null)}
+                className="text-slate-400 hover:text-slate-100 p-1 rounded-lg hover:bg-[#2a3446] transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-6 max-h-[65vh] overflow-y-auto">
+              {adminTargetLoading ? (
+                <p className="text-center py-8 text-xs font-mono text-slate-400">
+                  Loading solved challenges...
+                </p>
+              ) : adminTargetSolves.length === 0 ? (
+                <p className="text-center py-8 text-xs font-mono text-slate-400">
+                  No solved challenges recorded for {adminTargetModal.label} yet.
+                </p>
+              ) : (
+                <div className="overflow-x-auto border border-[#344054] rounded-xl">
+                  <table className="w-full text-left text-xs font-mono">
+                    <thead className="bg-[#151b24] text-slate-400 border-b border-[#344054] uppercase text-[11px]">
+                      <tr>
+                        <th className="px-4 py-3">Challenge</th>
+                        <th className="px-4 py-3">Category</th>
+                        {adminTargetModal.type === 'team' && <th className="px-4 py-3">Solved By</th>}
+                        <th className="px-4 py-3">Points</th>
+                        <th className="px-4 py-3">Solved At</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#344054]/60">
+                      {adminTargetSolves.map((ch, idx) => (
+                        <tr key={idx} className="hover:bg-[#293244]/50">
+                          <td className="px-4 py-3 font-sans font-bold text-slate-100 text-sm">{ch.title}</td>
+                          <td className="px-4 py-3 text-slate-300">{ch.category}</td>
+                          {adminTargetModal.type === 'team' && (
+                            <td className="px-4 py-3 text-[#10b981] font-semibold">{ch.solved_by}</td>
+                          )}
+                          <td className="px-4 py-3 font-bold text-[#eab308]">+{ch.points}</td>
+                          <td className="px-4 py-3 text-slate-400 text-[11px]">{ch.solved_at}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
 
     </div>

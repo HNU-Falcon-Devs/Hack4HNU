@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS `challenges` (
   `slug` VARCHAR(100) NOT NULL UNIQUE,
   `title` VARCHAR(255) NOT NULL,
   `category` VARCHAR(100) NOT NULL DEFAULT 'Miscellaneous',
+  `author` VARCHAR(100) NULL DEFAULT 'Hack4HNU',
   `difficulty` ENUM('Easy', 'Medium', 'Hard') NOT NULL DEFAULT 'Medium',
   `points` INT UNSIGNED NOT NULL DEFAULT 100,
   `description` TEXT NOT NULL,
