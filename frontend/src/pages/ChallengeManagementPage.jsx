@@ -12,6 +12,9 @@ const CATEGORIES = [
   'Steganography',
   'Hardware / IoT',
   'Mobile',
+  'Sanity',
+  'Bonus',
+  'Pwn',
   'Miscellaneous'
 ];
 const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];

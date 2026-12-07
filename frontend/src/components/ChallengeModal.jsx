@@ -108,6 +108,41 @@ export default function ChallengeModal({ challenge, onClose, onSolveSuccess, onI
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   };
 
+  const descriptionSection = (
+    <div className="bg-[#151b24] border border-[#344054] rounded-xl p-4">
+      <h4 className="text-xs uppercase font-mono font-bold text-[#10b981] tracking-wider mb-2">Description</h4>
+      <div className="text-sm text-slate-200 whitespace-pre-wrap leading-relaxed font-sans">
+        {challenge.description}
+      </div>
+    </div>
+  );
+
+  const previewImage = challenge.has_photo && !photoError ? (
+    <img
+      src={api.getChallengeImageUrl(challenge.slug, challenge.image_path)}
+      alt={challenge.title}
+      onError={() => setPhotoError(true)}
+      className={isAdmin
+        ? 'rounded-lg max-h-80 w-auto mx-auto border border-[#344054] object-contain'
+        : 'absolute inset-0 h-full w-full object-cover'}
+    />
+  ) : null;
+
+  const adminPreviewSection = previewImage ? (
+    <div className="bg-[#151b24] border border-[#344054] rounded-xl p-4 space-y-2">
+      <h4 className="text-xs uppercase font-mono font-bold text-[#eab308] tracking-wider">
+        Challenge Preview
+      </h4>
+      {previewImage}
+    </div>
+  ) : null;
+
+  const participantPreviewSection = previewImage ? (
+    <div className="relative h-64 sm:h-80 overflow-hidden rounded-xl border border-[#344054] bg-[#151b24]">
+      {previewImage}
+    </div>
+  ) : null;
+
   return createPortal(
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="ios-modal-enter relative bg-[#222a38] border border-[#344054] rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-8">
@@ -115,12 +150,16 @@ export default function ChallengeModal({ challenge, onClose, onSolveSuccess, onI
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#344054] bg-[#1c2330]">
           <div className="flex items-center space-x-2.5 flex-wrap gap-y-1">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold border border-[#344054] bg-[#151b24] text-slate-200">
-              {challenge.category}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium border border-[#344054] bg-[#151b24] text-[#eab308]">
-              {challenge.difficulty}
-            </span>
+            {isAdmin && (
+              <>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold border border-[#344054] bg-[#151b24] text-slate-200">
+                  {challenge.category}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium border border-[#344054] bg-[#151b24] text-[#eab308]">
+                  {challenge.difficulty}
+                </span>
+              </>
+            )}
             {challenge.is_solved && (
               <span className="flex items-center space-x-1 text-xs text-[#10b981] bg-emerald-950/60 border border-[#10b981]/50 px-2.5 py-0.5 rounded-full font-mono font-bold">
                 <span>{challenge.solved_by_teammate ? 'SOLVED BY TEAM' : 'SOLVED'}</span>
@@ -154,28 +193,9 @@ export default function ChallengeModal({ challenge, onClose, onSolveSuccess, onI
             </div>
           </div>
 
-          {/* Description */}
-          <div className="bg-[#151b24] border border-[#344054] rounded-xl p-4">
-            <h4 className="text-xs uppercase font-mono font-bold text-[#10b981] tracking-wider mb-2">Description</h4>
-            <div className="text-sm text-slate-200 whitespace-pre-wrap leading-relaxed font-sans">
-              {challenge.description}
-            </div>
-          </div>
-
-          {/* Optional Challenge Preview Photo (visible only when Admin uploaded one) */}
-          {challenge.has_photo && !photoError && (
-            <div className="bg-[#151b24] border border-[#344054] rounded-xl p-4 space-y-2">
-              <h4 className="text-xs uppercase font-mono font-bold text-[#eab308] tracking-wider">
-                Challenge Preview
-              </h4>
-              <img
-                src={api.getChallengeImageUrl(challenge.slug, challenge.image_path)}
-                alt={challenge.title}
-                onError={() => setPhotoError(true)}
-                className="rounded-lg max-h-80 w-auto mx-auto border border-[#344054] object-contain"
-              />
-            </div>
-          )}
+          {/* Participant preview comes before the description; preserve admin ordering. */}
+          {isAdmin ? descriptionSection : participantPreviewSection}
+          {isAdmin ? adminPreviewSection : descriptionSection}
 
           {/* Launch Target IP / Instance Section (CTFd-style Launcher) */}
           {challenge.target_info && (

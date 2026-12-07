@@ -80,7 +80,7 @@ The **HNU CTF Platform** is designed for educational cybersecurity competitions,
 ## Key Features
 
 ### For Participants
-* **Categorized Challenge Hub**: Challenge grid categorized into Web Exploitation, OSINT, Network Forensics, Digital Forensics, Steganography, and Miscellaneous.
+* **Categorized Challenge Hub**: Challenge grid includes Web, Cryptography, Reverse Engineering, Binary Exploitation, Forensics, OSINT, Network, Steganography, Hardware / IoT, Mobile, Sanity, Bonus, Pwn, and Miscellaneous.
 * **Isolated Scoreboard View**: Standings remain strictly confidential during competition to preserve competitive integrity; teams see only their own members' verified solves and scores.
 * **Synchronized Competition Clock**: Live real-time synchronized timer indicating contest state (Live Countdown, Paused, or Concluded).
 * **Protected File Deliveries**: Challenge artifacts (.pcap, .zip, .png, scripts) are delivered exclusively through authenticated PHP streaming sessions behind an `.htaccess` firewall.

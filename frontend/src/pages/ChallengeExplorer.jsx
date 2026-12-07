@@ -13,6 +13,9 @@ const CATEGORIES = [
   { name: 'Steganography', label: 'STEGANOGRAPHY' },
   { name: 'Hardware / IoT', label: 'HARDWARE / IOT' },
   { name: 'Mobile', label: 'MOBILE' },
+  { name: 'Sanity', label: 'SANITY' },
+  { name: 'Bonus', label: 'BONUS' },
+  { name: 'Pwn', label: 'PWN' },
   { name: 'Miscellaneous', label: 'MISCELLANEOUS' },
 ];
 

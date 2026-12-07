@@ -242,7 +242,7 @@ export default function AdminDashboard() {
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 border border-red-300 text-red-600">ENDED</span>
               )}
             </div>
-            <div className={`text-5xl font-black font-mono tracking-widest ${isExpired ? 'text-red-600' : isRunning ? 'text-[#10b981]' : 'text-slate-100'}`}>
+            <div className={`text-6xl sm:text-8xl font-black font-mono tracking-tight sm:tracking-widest ${isExpired ? 'text-red-600' : isRunning ? 'text-[#10b981]' : 'text-slate-100'}`}>
               {formatTime(displayMs)}
             </div>
           </div>

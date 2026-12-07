@@ -60,7 +60,7 @@ Contains all 22 HNU CTF challenges with point values, categories, and correct fl
 | `id` | INT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | Unique challenge identifier |
 | `slug` | VARCHAR(100) | UNIQUE, NOT NULL | URL-friendly identifier |
 | `title` | VARCHAR(255) | NOT NULL | Challenge display name |
-| `category` | ENUM | NOT NULL | Web, OSINT, Network, Forensics, Steganography, Miscellaneous |
+| `category` | VARCHAR(100) | NOT NULL, DEFAULT 'Miscellaneous' | Web, Cryptography, Reverse Engineering, Binary Exploitation, Forensics, OSINT, Network, Steganography, Hardware / IoT, Mobile, Sanity, Bonus, Pwn, Miscellaneous |
 | `difficulty` | ENUM | NOT NULL, DEFAULT 'Medium' | Easy, Medium, Hard |
 | `points` | INT UNSIGNED | NOT NULL, DEFAULT 100 | Point value |
 | `description` | TEXT | NOT NULL | Challenge prompt and instructions |
