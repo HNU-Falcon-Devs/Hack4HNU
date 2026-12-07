@@ -172,6 +172,10 @@ export default function App() {
           <AnnouncementsPage user={user} isAdmin={isAdmin} />
         )}
 
+        {isAdmin && activeTab === 'admin_rules' && (
+          <RulesPage isAdmin />
+        )}
+
         {isAdmin && activeTab === 'system_monitor' && (
           <SystemMonitorPage />
         )}

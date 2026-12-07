@@ -32,9 +32,11 @@ This guide walks you through setting up and running the **HNU CTF** platform on 
    c:\Users\Sam Nahutdo\Documents\HACKSAHNU\documentation\database_schema.sql
    ```
 6. Click **Import** (or **Go**).
-   - This creates all 10 required tables.
+   - This creates all 11 required tables.
    - Pre-seeds all 22 authentic challenges.
    - Creates the default administrator and participant accounts.
+
+   If the database was already installed before editable rules were added, run [`add_competition_rules.sql`](./add_competition_rules.sql) once against `hnu_ctf` instead of re-importing the full schema.
 
 ---
 

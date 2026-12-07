@@ -234,6 +234,27 @@ export const api = {
       body: JSON.stringify({ id })
     }),
 
+  // Competition Rules
+  getRules: () => request('/rules.php?action=list'),
+
+  createRule: (payload) =>
+    request('/rules.php?action=create', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+
+  updateRule: (payload) =>
+    request('/rules.php?action=update', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+
+  deleteRule: (id) =>
+    request('/rules.php?action=delete', {
+      method: 'POST',
+      body: JSON.stringify({ id })
+    }),
+
   // Challenges - Create & Delete
   createChallenge: (payload) =>
     request('/challenges.php?action=create', {

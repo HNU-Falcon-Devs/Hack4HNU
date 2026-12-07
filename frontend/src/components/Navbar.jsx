@@ -95,6 +95,7 @@ export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConn
     { tab: 'admin_challenges', label: 'Challenges' },
     { tab: 'leaderboard', label: 'Scores' },
     { tab: 'announcements', label: 'Announcements' },
+    { tab: 'admin_rules', label: 'Rules' },
     { tab: 'system_monitor', label: 'System' },
     { tab: 'accounts', label: 'Accounts' },
   ];

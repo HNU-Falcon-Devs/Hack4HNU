@@ -6,7 +6,7 @@ This document describes the relational database schema, data types, primary keys
 
 ## Database Architecture Overview
 
-The system runs on **MySQL** (InnoDB engine) with `utf8mb4` character encoding. It stores challenges, submissions, solves, role-based accounts, SOC real-time IP threat metrics, administrator audit logs, and announcements.
+The system runs on **MySQL** (InnoDB engine) with `utf8mb4` character encoding. It stores challenges, submissions, solves, role-based accounts, SOC real-time IP threat metrics, administrator audit logs, announcements, and editable competition rules.
 
 ### Entity Relationship Summary
 
@@ -177,6 +177,20 @@ Competition-wide broadcasts displayed on the participant dashboard.
 | `author_id` | INT UNSIGNED | FOREIGN KEY (users.id) | Admin creator |
 | `is_pinned` | TINYINT(1) | NOT NULL, DEFAULT 0 | 1 = pinned at top |
 | `created_at` | DATETIME | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Timestamp |
+
+### 11. `competition_rules`
+Competition rules shown to participants and managed from the administrator Rules page.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| `id` | INT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | Rule identifier |
+| `title` | VARCHAR(255) | NOT NULL | Rule heading |
+| `content` | TEXT | NOT NULL | Rule details |
+| `sort_order` | INT UNSIGNED | NOT NULL, DEFAULT 0 | Display order |
+| `created_at` | DATETIME | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Creation timestamp |
+| `updated_at` | DATETIME | NOT NULL, DEFAULT CURRENT_TIMESTAMP ON UPDATE | Last modification |
+
+For an existing installation, run [`add_competition_rules.sql`](./add_competition_rules.sql) once against the `hnu_ctf` database. It creates the table and inserts the default rules without overwriting existing records.
 
 ---
 
