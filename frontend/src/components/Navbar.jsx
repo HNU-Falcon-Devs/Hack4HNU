@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../services/api';
 import { useCompetitionTimer } from '../hooks/useCompetitionTimer';
 
 export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConnected }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
+  const [newAnnouncement, setNewAnnouncement] = useState(null);
+  const seenAnnouncementIds = useRef(null);
+  const announcementToastTimeout = useRef(null);
   const isAdmin = user?.role === 'admin';
   const { formatted: timerFormatted, showTimer } = useCompetitionTimer(25200);
 
@@ -17,14 +20,33 @@ export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConn
     return () => clearInterval(interval);
   }, [activeTab]);
 
+  useEffect(() => () => clearTimeout(announcementToastTimeout.current), []);
+
   const checkUnread = async () => {
     try {
       const res = await api.getAnnouncements();
       if (res.status === 'success' && Array.isArray(res.announcements)) {
+        const announcementIds = res.announcements.map(announcement => announcement.id);
+        if (seenAnnouncementIds.current === null) {
+          seenAnnouncementIds.current = new Set(announcementIds);
+        } else {
+          const newlyPublished = res.announcements.filter(
+            announcement => !seenAnnouncementIds.current.has(announcement.id)
+          );
+          if (!isAdmin && newlyPublished.length > 0) {
+            const announcement = newlyPublished[0];
+            setNewAnnouncement(announcement);
+            clearTimeout(announcementToastTimeout.current);
+            announcementToastTimeout.current = setTimeout(() => {
+              setNewAnnouncement(null);
+            }, 10000);
+          }
+          newlyPublished.forEach(announcement => seenAnnouncementIds.current.add(announcement.id));
+        }
+
         const readIds = JSON.parse(localStorage.getItem('hnu_read_announcements') || '[]');
         if (activeTab === 'announcements') {
-          const allIds = res.announcements.map(a => a.id);
-          localStorage.setItem('hnu_read_announcements', JSON.stringify(allIds));
+          localStorage.setItem('hnu_read_announcements', JSON.stringify(announcementIds));
           setUnreadAnnouncements(0);
         } else {
           const unread = res.announcements.filter(a => !readIds.includes(a.id)).length;
@@ -58,11 +80,12 @@ export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConn
     </button>
   );
 
-  // CTFd-style participant navigation: Challenges, Team, Announcements, Profile, Settings
+  // Participant navigation
   const participantTabs = [
+    { tab: 'rules', label: 'Rules' },
+    { tab: 'announcements', label: 'Announcement' },
     { tab: 'challenges', label: 'Challenges' },
     { tab: 'team', label: 'Team' },
-    { tab: 'announcements', label: 'Announcements' },
     { tab: 'profile', label: 'Profile' },
     { tab: 'settings', label: 'Settings' },
   ];
@@ -79,7 +102,8 @@ export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConn
   const tabs = isAdmin ? adminTabs : participantTabs;
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 bg-[#1c2330]/55 backdrop-blur-md border-b border-white/10 shadow-[0_4px_24px_rgba(0,0,0,0.2)]">
+    <>
+      <header className="fixed top-0 left-0 right-0 z-40 bg-[#1c2330]/55 backdrop-blur-md border-b border-white/10 shadow-[0_4px_24px_rgba(0,0,0,0.2)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
 
@@ -158,7 +182,46 @@ export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConn
 
         </div>
       </div>
-      <div className="h-px w-full bg-white/10 blur-[1px]" />
-    </header>
+        <div className="h-px w-full bg-white/10 blur-[1px]" />
+      </header>
+      {newAnnouncement && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 right-4 z-50 flex w-72 max-w-[calc(100vw-2rem)] items-start gap-2 rounded-lg border border-emerald-700 bg-emerald-950 px-3 py-2.5 text-left shadow-[0_6px_20px_rgba(16,185,129,0.2)]"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              clearTimeout(announcementToastTimeout.current);
+              setNewAnnouncement(null);
+              setActiveTab('announcements');
+            }}
+            className="min-w-0 flex-1 text-left"
+          >
+            <span className="block font-mono text-[9px] font-bold uppercase tracking-widest text-emerald-300">
+              New announcement
+            </span>
+            <span className="mt-0.5 block truncate text-xs font-bold text-slate-100">
+              {newAnnouncement.title}
+            </span>
+            <span className="mt-0.5 block max-h-8 overflow-hidden text-[11px] leading-4 text-emerald-100">
+              {newAnnouncement.content}
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label="Dismiss announcement notification"
+            onClick={() => {
+              clearTimeout(announcementToastTimeout.current);
+              setNewAnnouncement(null);
+            }}
+            className="shrink-0 rounded px-1 text-base leading-none text-emerald-300 hover:bg-emerald-900 hover:text-white"
+          >
+            ×
+          </button>
+        </div>
+      )}
+    </>
   );
 }

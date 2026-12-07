@@ -139,7 +139,7 @@ switch ($action) {
             } else {
                 sendJsonResponse([
                     'status' => 'error',
-                    'message' => 'Invalid credentials or database not yet configured. Default accounts: admin (Admin@HNU2026!) or cyberspartan / alpha_hunter / bravo_falcon (Participant123!).'
+                    'message' => 'Unable to sign in. Check your credentials and database configuration.'
                 ], 401);
             }
         }

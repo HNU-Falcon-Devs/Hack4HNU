@@ -8,6 +8,7 @@ import LeaderboardPage from './pages/LeaderboardPage';
 import ProfilePage from './pages/ProfilePage';
 import SettingsPage from './pages/SettingsPage';
 import AnnouncementsPage from './pages/AnnouncementsPage';
+import RulesPage from './pages/RulesPage';
 import ChallengeManagementPage from './pages/ChallengeManagementPage';
 import SystemMonitorPage from './pages/SystemMonitorPage';
 import AccountsPage from './pages/AccountsPage';
@@ -124,7 +125,11 @@ export default function App() {
       <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-6">
         <div key={activeTab} className="ios-page-enter">
 
-        {/* ── Participant pages (CTFd Style: Challenges, Team, Announcements, Profile, Settings) ── */}
+        {/* ── Participant pages ── */}
+        {!isAdmin && activeTab === 'rules' && (
+          <RulesPage />
+        )}
+
         {!isAdmin && activeTab === 'challenges' && (
           <ChallengeExplorer user={user} isAdmin={false} />
         )}
@@ -146,7 +151,7 @@ export default function App() {
         )}
 
         {/* Fallback for participants */}
-        {!isAdmin && !['challenges', 'team', 'announcements', 'profile', 'settings'].includes(activeTab) && (
+        {!isAdmin && !['rules', 'challenges', 'team', 'announcements', 'profile', 'settings'].includes(activeTab) && (
           <ChallengeExplorer user={user} isAdmin={false} />
         )}
 
