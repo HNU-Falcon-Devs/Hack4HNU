@@ -7,7 +7,7 @@
 
 // Editable MySQL Database Connection Parameters
 define('DB_HOST', '127.0.0.1');
-define('DB_PORT', '3308');
+define('DB_PORT', '3306');
 define('DB_NAME', 'hnu_ctf');
 define('DB_USER', 'root');
 define('DB_PASS', '');
@@ -22,7 +22,7 @@ define('DEFAULT_ENFORCE_BLOCKING', 1);
 /**
  * Get PDO database connection.
  * Returns PDO instance if successful, or null if connection fails.
- * Automatically tries XAMPP port 3308 and fallback port 3306.
+ * Uses the configured MySQL port to avoid connecting to a different local database.
  */
 function getDatabaseConnection() {
     static $pdo = null;
@@ -38,13 +38,6 @@ function getDatabaseConnection() {
 
     $connectionAttempted = true;
 
-    $portsToTry = [DB_PORT];
-    if (DB_PORT == '3308') {
-        $portsToTry[] = '3306';
-    } else {
-        $portsToTry[] = '3308';
-    }
-
     $hostsToTry = array_unique([DB_HOST, '127.0.0.1', 'localhost']);
 
     $options = [
@@ -54,18 +47,16 @@ function getDatabaseConnection() {
     ];
 
     foreach ($hostsToTry as $host) {
-        foreach ($portsToTry as $port) {
-            try {
-                $dsn = "mysql:host=" . $host . ";port=" . $port . ";dbname=" . DB_NAME . ";charset=" . DB_CHARSET;
-                $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
-                return $pdo;
-            } catch (PDOException $e) {
-                // Try next candidate
-            }
+        try {
+            $dsn = "mysql:host=" . $host . ";port=" . DB_PORT . ";dbname=" . DB_NAME . ";charset=" . DB_CHARSET;
+            $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+            return $pdo;
+        } catch (PDOException $e) {
+            // Try the next host alias on the configured port.
         }
     }
 
-    error_log("HNU CTF Database Connection Error: Unable to connect on ports " . implode(', ', $portsToTry));
+    error_log("HNU CTF Database Connection Error: Unable to connect on " . DB_HOST . ":" . DB_PORT);
     return null;
 }
 
