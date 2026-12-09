@@ -43,12 +43,19 @@ export default function App() {
 
   useEffect(() => {
     if (!user?.id) return undefined;
-    let lastReportedAt = 0;
+    let printScreenKeyIsDown = false;
     const handleScreenshotKey = (event) => {
       if (event.key !== 'PrintScreen' || event.repeat) return;
-      const now = Date.now();
-      if (now - lastReportedAt < 1500) return;
-      lastReportedAt = now;
+
+      if (event.type === 'keyup') {
+        if (printScreenKeyIsDown) {
+          printScreenKeyIsDown = false;
+          return;
+        }
+      } else {
+        printScreenKeyIsDown = true;
+      }
+
       void api.reportScreenshotEvent();
     };
     window.addEventListener('keydown', handleScreenshotKey);

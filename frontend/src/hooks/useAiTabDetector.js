@@ -76,7 +76,7 @@ export function useAiTabDetector(user) {
             event_type: 'TAB_SWITCH_DETECTED',
             threat_level: awaySec >= 10 ? 'High' : 'Medium',
             detection_reason: `Participant left the CTF tab/window for ${awaySec}s (possible external AI tab lookup: ChatGPT/Gemini/DeepSeek).`,
-          }, 8000);
+          }, 10 * 60 * 1000);
         }
       }
     };

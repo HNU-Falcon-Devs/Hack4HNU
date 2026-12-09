@@ -27,6 +27,7 @@ const EVENT_TYPES = [
 ];
 const THREAT_LEVELS = ['ALL', 'Low', 'Medium', 'High', 'Critical'];
 const COLORS = ['#10B981', '#EF4444', '#F59E0B', '#3B82F6', '#8B5CF6'];
+const AUTO_REFRESH_INTERVAL_MS = 15000;
 
 export default function SystemMonitorPage() {
   const [activeTab, setActiveTab] = useState('overview');
@@ -88,22 +89,43 @@ export default function SystemMonitorPage() {
     if (activeTab === 'logs') loadLogs();
   }, [logsPage, logsEventType, logsThreatLevel]);
 
+  useEffect(() => {
+    const refreshActiveTab = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (activeTab === 'overview') void loadOverview(false);
+      else if (activeTab === 'attacks') void loadAttacks(false);
+      else if (activeTab === 'ip') void loadIps(false);
+      else if (activeTab === 'logs') void loadLogs(false);
+    };
+
+    const interval = setInterval(refreshActiveTab, AUTO_REFRESH_INTERVAL_MS);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshActiveTab();
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [activeTab, ipFilter, logsPage, logsSearch, logsEventType, logsThreatLevel]);
+
   // ── Overview ─────────────────────────────────────────────────────────────
-  const loadOverview = async () => {
-    setOverviewLoading(true);
+  const loadOverview = async (showLoading = true) => {
+    if (showLoading) setOverviewLoading(true);
     const [statsRes, chartsRes] = await Promise.all([api.getSocStats(), api.getSocCharts()]);
     if (statsRes.status === 'success') setStats(statsRes.stats);
     if (chartsRes.status === 'success') setCharts(chartsRes.charts);
-    setOverviewLoading(false);
+    if (showLoading) setOverviewLoading(false);
   };
 
   // ── Attacks ───────────────────────────────────────────────────────────────
-  const loadAttacks = async () => {
-    setAttacksLoading(true);
+  const loadAttacks = async (showLoading = true) => {
+    if (showLoading) setAttacksLoading(true);
     const [atkRes, thrRes] = await Promise.all([api.getSocAttacks(), api.getSocThresholds()]);
     if (atkRes.status === 'success' && atkRes.attacks) setAttacks(atkRes.attacks);
     if (thrRes.status === 'success' && thrRes.thresholds) setThresholds(thrRes.thresholds);
-    setAttacksLoading(false);
+    if (showLoading) setAttacksLoading(false);
   };
 
   const handleSaveThresholds = async (e) => {
@@ -126,12 +148,12 @@ export default function SystemMonitorPage() {
   );
 
   // ── IP Filter ─────────────────────────────────────────────────────────────
-  const loadIps = async () => {
-    setIpLoading(true);
+  const loadIps = async (showLoading = true) => {
+    if (showLoading) setIpLoading(true);
     const [ipsRes, histRes] = await Promise.all([api.getIps(ipFilter), api.getIpActionsHistory()]);
     if (ipsRes.status === 'success' && ipsRes.ips) setIps(ipsRes.ips);
     if (histRes.status === 'success' && histRes.history) setIpHistory(histRes.history);
-    setIpLoading(false);
+    if (showLoading) setIpLoading(false);
   };
 
   const handleManualIpAction = async (e) => {
@@ -155,8 +177,8 @@ export default function SystemMonitorPage() {
   );
 
   // ── Logs ──────────────────────────────────────────────────────────────────
-  const loadLogs = async () => {
-    setLogsLoading(true);
+  const loadLogs = async (showLoading = true) => {
+    if (showLoading) setLogsLoading(true);
     const params = { page: logsPage, limit: logsLimit, search: logsSearch };
     if (logsEventType !== 'ALL') params.event_type = logsEventType;
     if (logsThreatLevel !== 'ALL') params.threat_level = logsThreatLevel;
@@ -166,7 +188,7 @@ export default function SystemMonitorPage() {
       setLogsTotal(res.total || 0);
       setLogsTotalPages(res.total_pages || 1);
     }
-    setLogsLoading(false);
+    if (showLoading) setLogsLoading(false);
   };
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -209,7 +231,7 @@ export default function SystemMonitorPage() {
 
         <div className="pt-1">
           <h1 className="text-2xl font-black text-slate-100 tracking-tight font-mono">System Monitor</h1>
-          <p className="text-xs text-slate-400 font-mono">Real-time telemetry, brute-force monitoring, and IP filtering</p>
+          <p className="text-xs text-slate-400 font-mono">Auto-refreshes every 15 seconds while this page is visible</p>
         </div>
         <button
           onClick={() => { if (activeTab === 'overview') loadOverview(); else if (activeTab === 'attacks') loadAttacks(); else if (activeTab === 'ip') loadIps(); else loadLogs(); }}

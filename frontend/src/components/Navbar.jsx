@@ -8,6 +8,7 @@ export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConn
   const [newAnnouncement, setNewAnnouncement] = useState(null);
   const seenAnnouncementIds = useRef(null);
   const announcementToastTimeout = useRef(null);
+  const announcementAudioContext = useRef(null);
   const isAdmin = user?.role === 'admin';
   const { formatted: timerFormatted, showTimer } = useCompetitionTimer(25200);
 
@@ -22,6 +23,66 @@ export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConn
 
   useEffect(() => () => clearTimeout(announcementToastTimeout.current), []);
 
+  useEffect(() => {
+    if (isAdmin) return undefined;
+
+    const unlockAudio = () => {
+      const AudioContextType = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextType) return;
+
+      try {
+        if (!announcementAudioContext.current || announcementAudioContext.current.state === 'closed') {
+          announcementAudioContext.current = new AudioContextType();
+        }
+        if (announcementAudioContext.current.state === 'suspended') {
+          announcementAudioContext.current.resume().catch((error) => {
+            console.warn('Could not enable announcement audio.', error);
+          });
+        }
+      } catch (error) {
+        console.warn('Could not initialize announcement audio.', error);
+      }
+    };
+
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio);
+
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+      if (announcementAudioContext.current && announcementAudioContext.current.state !== 'closed') {
+        announcementAudioContext.current.close().catch((error) => {
+          console.warn('Could not close announcement audio.', error);
+        });
+      }
+      announcementAudioContext.current = null;
+    };
+  }, [isAdmin]);
+
+  const playAnnouncementSound = () => {
+    const audioContext = announcementAudioContext.current;
+    if (!audioContext || audioContext.state !== 'running') return;
+
+    try {
+      const now = audioContext.currentTime;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(660, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.025, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.19);
+    } catch (error) {
+      console.warn('Could not play announcement sound.', error);
+    }
+  };
+
   const checkUnread = async () => {
     try {
       const res = await api.getAnnouncements();
@@ -35,6 +96,7 @@ export default function Navbar({ user, onLogout, activeTab, setActiveTab, dbConn
           );
           if (!isAdmin && newlyPublished.length > 0) {
             const announcement = newlyPublished[0];
+            playAnnouncementSound();
             setNewAnnouncement(announcement);
             clearTimeout(announcementToastTimeout.current);
             announcementToastTimeout.current = setTimeout(() => {
