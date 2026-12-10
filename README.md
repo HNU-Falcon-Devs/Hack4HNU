@@ -375,15 +375,15 @@ Public self-registration is strictly disabled to prevent unauthorized accounts d
 ### Developers
 
 
-| Name | Role |  
-| :--- | :--- | 
-| Sam |  | 
-| Siris | |
-| Marchus |  |
-| Rael |  |
-| Mj |  |
-| Cris |  |
-| Alexes |  |
+| Name    | Role                   |  
+| :---    | :---                   | 
+| Jailoy  | Database Manager       | 
+| ekzd    | Challenges Manager     |
+| dexL    | Security Analyst       |
+| sudo    | Accounts Manager       |
+| Emzi    | Announcement & Rules   |
+| Crispy  | System Displa Operator |
+| Alexs   | Evidence Collector     |
 
 ---
 
