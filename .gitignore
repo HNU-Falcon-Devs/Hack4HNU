@@ -23,6 +23,9 @@ desktop.ini
 # Storage & runtime uploads (kept private / out of public repo)
 storage/
 
+# Database schemas and migrations
+*.sql
+
 # Ensure build artifacts are tracked
 !frontend/dist/
 
